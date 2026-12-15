@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link href="katex/katex.min.css" rel="stylesheet"/>
+<title>Neoquest 2 - Physical Damage PMF Visualizer</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    --bg: #0e131a; --panel: #161d27; --border: #273241;
+    --text: #e6ebf2; --muted: #9aa8ba; --muted2: #8b99ac; --doc-text: #c3cddb;
+    --field-bg: #1d2633; --field-border: #3a4962; --shadow: rgba(0, 0, 0, .65);
+    --stat-bg: #1b2431; --stat-label: #93a1b5; --button-hover: #263245;
+    --code-bg: #222d3d; --code-text: #d6e0ee; --warning: #ff9b7d;
+    --stat-max-border: #c98a2b; --stat-crit-border: #8a6df0; --stat-miss-border: #5f6c82; --crit-text: #b9a6ff;
+    --note-bg: #172338; --note-border: #2c4166; --caveat-bg: #2a2314; --caveat-border: #5b4a1f;
+    --tooltip-bg: #2c3a50; --tooltip-text: #f2f5fa;
+    --chart-grid: #2a3544;
+    --bar-hit: #5a9cf2; --bar-max: #f2a33a; --bar-crit: #a98bfb; --bar-miss: #7d8aa0;
+  }
+
+  [hidden] { display: none !important; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+  h1 { margin: 0 0 6px; font-size: 1.7rem; }
+  .subtitle { color: var(--muted); margin: 0; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .toprow { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-bottom: 18px; }
+  .toprow label { font-weight: 650; display: flex; align-items: center; gap: 10px; }
+
+  select, input[type=number], button {
+    font: inherit; color: var(--text); background: var(--field-bg);
+    border: 1px solid var(--field-border); border-radius: 6px;
+  }
+  select { padding: 6px 10px; box-shadow: 0 3px 8px var(--shadow); cursor: pointer; }
+  select:hover { border-color: var(--bar-hit); }
+  select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--bar-hit); outline-offset: 2px; }
+
+  .control-section { padding: 2px 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .control-section:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+  .control-section h3 { margin: 0 0 12px; font-size: 1rem; color: var(--text); }
+  .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .control label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 650; }
+  .control input[type=range] { width: 100%; margin: 14px 0 8px; }
+  .control input[type=number] { width: 76px; padding: 5px; }
+  .control.disabled { opacity: .45; }
+  .limits { color: var(--muted2); font-size: .84rem; }
+  .bossflag { color: #fbbf24; font-size: .84rem; font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 18px; }
+  .stat { background: var(--stat-bg); border-radius: 8px; padding: 12px; }
+  .stat .label { color: var(--stat-label); font-size: .82rem; }
+  .stat .value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+  .stat .subline { margin-top: 6px; font-size: .95rem; font-weight: 650; color: var(--crit-text); }
+  .terminal { border: 1px solid var(--stat-max-border); }
+  .critstat { border: 1px solid var(--stat-crit-border); }
+  .missstat { border: 1px solid var(--stat-miss-border); }
+
+  .skillnote { background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 8px; padding: 10px 14px; margin: 0 0 18px;
+    font-size: .9rem; line-height: 1.55; color: var(--doc-text); max-width: 78ch; }
+
+  .chart-wrap { width: 100%; overflow-x: auto; position: relative; }
+  canvas { display: block; width: 100%; height: 390px; }
+  .note { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+
+  html { scroll-behavior: smooth; }
+  .doc .case { border-left: 3px solid var(--note-border); padding: 1px 0 1px 14px; margin: 14px 0; }
+  .doc .case > p { margin: 6px 0; }
+  .doc ol.compact > li { margin: 10px 0; }
+  .doc [id] { scroll-margin-top: 14px; }
+  .doc .toc { margin: 0 0 20px; }
+  .doc .toc ol { margin: 4px 0; padding-left: 22px; }
+  .doc .toc a, .doc dd a { color: var(--crit-text); }
+  .chart-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  details.datatable { margin-top: 12px; }
+  details.datatable summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  details.datatable .tablewrap { max-height: 280px; overflow: auto; margin-top: 8px; }
+  details.datatable table { border-collapse: collapse; font-size: .85rem; }
+  details.datatable th, details.datatable td { border: 1px solid var(--border); padding: 3px 10px; text-align: right; }
+  details.datatable th:first-child, details.datatable td:first-child { text-align: left; }
+  details.datatable th { position: sticky; top: 0; background: var(--stat-bg); color: var(--muted); }
+  canvas { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  .warning { color: var(--warning); font-weight: 650; margin-top: 12px; }
+  button { padding: 7px 12px; cursor: pointer; }
+  button:hover { background: var(--button-hover); }
+  .chart-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: .84rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .sw-hit { background: var(--bar-hit); } .sw-max { background: var(--bar-max); }
+  .sw-crit { background: var(--bar-crit); } .sw-miss { background: var(--bar-miss); }
+  .chart-tooltip { position: fixed; display: none; pointer-events: none; z-index: 1000; background: var(--tooltip-bg); color: var(--tooltip-text);
+    padding: 9px 12px; border-radius: 7px; font-size: 13px; line-height: 1.5; box-shadow: 0 3px 12px rgba(0,0,0,.3); white-space: nowrap; }
+
+
+  .doc h2 { font-size: 1.25rem; margin: 0 0 8px; }
+  .doc h3 { font-size: 1.02rem; margin: 22px 0 6px; }
+  .doc p, .doc li { color: var(--doc-text); font-size: .95rem; line-height: 1.65; max-width: 90ch; }
+  .doc p { margin: 12px 0; }
+  .doc ul, .doc ol { margin: 6px 0; padding-left: 22px; }
+  .doc li { margin: 5px 0; }
+  .doc code { background: var(--code-bg); border-radius: 5px; padding: 2px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .88rem; color: var(--code-text); white-space: nowrap; }
+  .doc .caveat { background: var(--caveat-bg); border: 1px solid var(--caveat-border); border-radius: 8px; padding: 10px 14px; margin-top: 18px; }
+
+  .skillnote ol { margin: 0; padding-left: 22px; }
+  .doc math { font-size: 1.08em; color: var(--text); }
+  .doc mtd { text-align: left; padding: .12em .9em .12em 0; }
+  .doc .eq { background: var(--code-bg); border-radius: 8px; padding: 8px 14px; margin: 8px 0 12px; overflow-x: auto; }
+  .doc .eq math { display: block; margin: 5px 0; }
+  .doc .eqrow { display: grid; grid-template-columns: 150px 1fr; gap: 4px 18px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+  .doc .eqlabel { color: var(--muted); font-size: .85rem; font-weight: 650; }
+  .doc .eqbody { overflow-x: auto; }
+  .doc .eqbody math { display: block; margin: 3px 0; }
+  .doc .small { font-size: .85rem; color: var(--muted); }
+  .doc .tablewrap { overflow-x: auto; margin: 8px 0 12px; }
+  .doc table.mini { border-collapse: collapse; font-size: .84rem; }
+  .doc table.mini th, .doc table.mini td { border: 1px solid var(--border); padding: 4px 8px; text-align: center; white-space: nowrap; }
+  .doc table.mini th { background: var(--stat-bg); color: var(--muted); font-weight: 650; }
+  .doc table.mini.scale-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1.5px solid #3b82f6;
+  }
+  .doc table.mini.scale-table th,
+  .doc table.mini.scale-table td {
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    padding: 6px 12px;
+  }
+  .doc table.mini.scale-table { border-color: #60a5fa; }
+  .doc table.mini.scale-table th,
+  .doc table.mini.scale-table td { border-color: rgba(96, 165, 250, 0.3); }
+  .doc table.mini.scale-table th { background: #1e3a8a; color: #f1f5f9; }
+  .doc table.mini.scale-table td { background: #172554; color: #e2e8f0; }
+  .skill-tables { display: grid; gap: 8px; margin: 10px 0 16px; }
+  .skill-tables h4 { margin: 8px 0 4px; font-size: .92rem; }
+  .skill-tables table.mini { width: 100%; min-width: 900px; table-layout: fixed; }
+  .skill-tables table.mini tr > th:first-child { text-align: left; width: 112px; }
+  .doc table.mini tr > th:first-child { text-align: left; }
+
+  .page-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1200px);
+    gap: 24px;
+    justify-content: center;
+    align-items: start;
+    padding: 18px 20px;
+  }
+  body { margin: 0; padding: 0; }
+  main { width: 100%; max-width: 1200px; min-width: 0; margin: 0; }
+  .toc-sidebar {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    scrollbar-width: thin;
+  }
+  .toc-shell > summary { cursor: pointer; font-weight: 700; color: var(--text); list-style-position: inside; }
+  .toc-sidebar .toc { margin: 10px 0 0; }
+  .toc-sidebar .toc ol { padding-left: 20px; }
+  .toc-sidebar .toc li { margin: 5px 0; font-size: .86rem; line-height: 1.4; }
+  .toc-sidebar .toc ol ol { padding-left: 17px; }
+  .toc-sidebar .toc a { color: var(--crit-text); text-decoration: none; }
+  .toc-sidebar .toc a:hover { text-decoration: underline; }
+
+  .doc .eq, .doc .latent-card { position: relative; }
+  .doc .eq { padding-right: 4.8rem; }
+  .doc .eq-number {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: .82rem; white-space: nowrap;
+  }
+  .doc .latent-card .eq-number { top: 12px; transform: none; right: 12px; }
+  .visualizer-shell { display: block; min-width: 0; }
+  #visualizerShell:fullscreen {
+    box-sizing: border-box; width: 100vw; height: 100vh; max-width: none;
+    margin: 0; padding: 12px; overflow: hidden; border-radius: 0;
+    background: var(--bg); display: grid; grid-template-rows: minmax(0, 55fr) minmax(0, 45fr);
+    gap: 10px;
+  }
+  #visualizerShell:fullscreen > .panel { margin: 0; min-height: 0; overflow: auto; }
+  #visualizerShell:fullscreen #pmfPanel { display: flex; flex-direction: column; overflow: hidden; }
+  #visualizerShell:fullscreen #pmfPanel .chart-wrap {
+    flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex;
+    align-items: center; justify-content: center;
+  }
+  #visualizerShell:fullscreen #pmfPanel canvas {
+    display: block; max-width: 100%; max-height: 100%; min-height: 0;
+    height: auto; width: auto; margin: auto;
+  }
+  #visualizerShell:fullscreen #pmfPanel .chart-heading { flex: 0 0 auto; }
+  #visualizerShell:fullscreen #pmfPanel .datatable { flex: 0 0 auto; }
+  @media (max-width: 700px) {
+    #visualizerShell:fullscreen { grid-template-rows: minmax(0, 58fr) minmax(0, 42fr); padding: 7px; }
+    #visualizerShell:fullscreen > .panel { padding: 12px; }
+  }
+
+  .fs-exit { display: none; }
+  #visualizerShell:fullscreen .fs-exit {
+    display: inline-flex; align-items: center; gap: 6px; position: fixed; top: 10px; right: 10px; z-index: 2000;
+    min-height: 44px; padding: 8px 16px; font-weight: 700; color: #fff; background: #b42318; border-color: #f04438;
+    border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.6);
+  }
+  #visualizerShell:fullscreen .fs-exit:hover { background: #d92d20; }
+
+  /* Full screen on phones and short landscape screens: one scrolling column, chart first. */
+  @media (max-width: 700px), (max-height: 520px) {
+    #visualizerShell:fullscreen { display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 64px 8px 8px; gap: 8px; }
+    #visualizerShell:fullscreen > .panel { flex: 0 0 auto; overflow: visible; margin: 0; }
+    #visualizerShell:fullscreen #pmfPanel { order: -1; display: block; overflow: visible; }
+    #visualizerShell:fullscreen #pmfPanel .chart-wrap { flex: none; display: block; overflow: hidden; }
+    #visualizerShell:fullscreen #pmfPanel canvas { max-height: none; }
+    #visualizerShell:fullscreen #pmfPanel .chart-heading .note { display: none; }
+  }
+
+  @media (max-width: 1050px) {
+    .page-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+    .toc-sidebar { position: static; max-height: none; }
+    .toc-shell:not([open]) { padding-bottom: 0; }
+    main { max-width: 1200px; margin: 0 auto; }
+  }
+
+  @media (max-width: 700px) {
+    .doc .eqrow { grid-template-columns: 1fr; }
+    .controls { grid-template-columns: 1fr; gap: 14px; }
+    canvas { height: 330px; }
+    .doc code { white-space: normal; }
+  }
+
+  .doc .katex { color: var(--text); font-size: 1.08em; }
+  .latent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+  .latent-card{min-width:0;padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--stat-bg);color:var(--text)}
+  .latent-card strong{display:block;margin-bottom:8px;color:var(--text)}
+  .latent-card p{font-size:.87rem;line-height:1.5;margin:8px 0 0;color:var(--doc-text)}
+  .latent-card .katex-display{margin:.5rem 0}
+  .latent-result{border:1px solid var(--note-border)}
+  .doc .katex-display { overflow-x: auto; overflow-y: hidden; margin: .35em 0; padding: .08em 0; }
+  .doc .latex-display { display: block; overflow-x: auto; }
+  .doc .latex-inline { white-space: normal; }
+
+.pipeline{margin:1rem 0 1.25rem;padding:.85rem 1rem;border:1px solid var(--border);border-radius:10px;background:var(--stat-bg);color:var(--text);color-scheme:dark}
+.pipeline ol{display:grid;grid-template-columns:1fr;gap:.55rem;margin:0;padding:0;list-style:none;counter-reset:stage}
+.pipeline li{min-width:0;counter-increment:stage;display:grid;grid-template-columns:1.6rem minmax(0,1fr);column-gap:.6rem;align-items:start;padding:.45rem .55rem;border:1.5px solid light-dark(#3b82f6, #60a5fa);border-radius:7px;background:light-dark(#eff6ff, #172554);color:light-dark(#0f172a, #f1f5f9)}
+.pipeline li:before{grid-row:1 / span 2;align-self:center;text-align:center}
+.disabled-skill{opacity:.45}
+.disabled-skill select{cursor:not-allowed}
+.pipeline li:before{content:counter(stage);font-size:.75rem;font-weight:700;color:light-dark(#2563eb, #93c5fd)}
+.pipeline li strong{font-size:.9rem;color:light-dark(#0f172a, #f1f5f9)}.pipeline li span{font-size:.78rem;line-height:1.35;color:light-dark(#334155, #cbd5e1);opacity:1}
+.doc a{color:inherit;text-decoration:underline}.doc h4{font-size:1rem;margin:1.2rem 0 .45rem}.doc h3{font-size:1.2rem;margin-top:2.5rem}
+@media(max-width:680px){.latent-grid{grid-template-columns:1fr}}
+
+  /* Mobile layout: constrain every section to the viewport without changing desktop. */
+  *, *::before, *::after { box-sizing: border-box; }
+  @media (max-width: 700px) {
+    html { width: 100%; max-width: 100%; overflow-x: hidden; }
+    body { width: 100%; max-width: 100%; overflow-x: clip; }
+    .page-layout {
+      display: block;
+      width: 100%; max-width: 100%;
+      padding: 8px;
+    }
+    .toc-sidebar { position: sticky; top: 0; z-index: 60; width: 100%; max-height: 70vh; overflow-y: auto; margin: 0 0 10px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+    .toc-shell > summary { padding: 4px 0; }
+    .toc-sidebar .toc > strong { display: none; }
+    .doc [id] { scroll-margin-top: 64px; }
+    .toc-sidebar .toc { margin-top: 8px; }
+    main { width: 100%; max-width: 100%; min-width: 0; }
+    .topbar { margin: 8px 2px 14px; }
+    h1 { font-size: 1.35rem; line-height: 1.25; }
+    .panel { width: 100%; min-width: 0; padding: 13px; margin-bottom: 12px; border-radius: 10px; }
+    .visualizer-shell { width: 100%; min-width: 0; }
+    .toprow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; margin-bottom: 12px; }
+    .toprow label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+    .toprow select, select, input[type=number] { width: 100%; max-width: 100%; min-width: 0; }
+    .controls { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .control, .control label { min-width: 0; }
+    .control label { align-items: center; flex-wrap: wrap; }
+    .control input[type=range] { width: 100%; min-width: 0; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+    .stat { min-width: 0; padding: 9px; overflow-wrap: anywhere; }
+    .stat .value { font-size: 1.05rem; }
+    .chart-heading { display: block; }
+    .chart-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+    .chart-actions button { min-width: 0; width: 100%; padding: 8px 6px; font-size: .82rem; }
+    .chart-actions button:last-child { grid-column: 1 / -1; }
+    .chart-wrap { width: 100%; min-width: 0; overflow: hidden; }
+    canvas { width: 100%; max-width: 100%; height: 245px; }
+    .legend { gap: 8px 12px; font-size: .78rem; }
+    .doc { overflow-wrap: anywhere; }
+    .doc p, .doc li { max-width: none; font-size: .91rem; line-height: 1.58; }
+    .doc .eq { padding: 8px 10px; max-width: 100%; overflow-x: auto; }
+    .doc .eq-number, .doc .latent-card .eq-number { position: static; transform: none; display: block; text-align: right; margin-top: 2px; font-size: .72rem; }
+    .doc .eq { padding-right: 10px; }
+    .doc .katex { font-size: .94em; }
+    .doc .katex-display { max-width: 100%; }
+    .doc .eqrow { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .doc table.mini { min-width: 0; }
+    .doc .tablewrap, .skill-tables { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .skill-tables table.mini { display: block; min-width: 0; width: 100%; max-width: 360px; table-layout: auto; }
+    .skill-tables table.mini tbody { display: grid; grid-auto-flow: column; grid-template-rows: repeat(17, auto); grid-template-columns: 1fr 1fr; }
+    .skill-tables table.mini tr { display: contents; }
+    .skill-tables table.mini th, .skill-tables table.mini td { border: 0; border-bottom: 1px solid rgba(96,165,250,.3); text-align: center; padding: 5px 10px; width: auto; }
+    .skill-tables table.mini tr:first-child > * { border-right: 1px solid rgba(96,165,250,.3); }
+    .skill-tables table.mini tr > th:first-child { text-align: center; width: auto; }
+    .doc .latent-grid { grid-template-columns: minmax(0, 1fr); }
+    .doc code { overflow-wrap: anywhere; white-space: normal; }
+    .pipeline { padding: 8px; }
+    .pipeline li { grid-template-columns: 1.4rem minmax(0, 1fr); padding: 7px; }
+    details.datatable .tablewrap { overflow: auto; }
+  }
+  @media (max-width: 380px) {
+    .page-layout { padding: 6px; }
+    .panel { padding: 10px; }
+    .stats { grid-template-columns: minmax(0, 1fr); }
+    .chart-actions { grid-template-columns: minmax(0, 1fr); }
+    .chart-actions button:last-child { grid-column: auto; }
+  }
+</style>
+<script defer src="katex/katex.min.js"></script><script defer src="katex/contrib/auto-render.min.js"></script></script><script>document.addEventListener("DOMContentLoaded", function () {
+  if (typeof renderMathInElement === "function") {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: "\\[", right: "\\]", display: true},
+        {left: "\\(", right: "\\)", display: false}
+      ],
+      throwOnError: false,
+      strict: "ignore"
+    });
+  }
+});</script></head>
+<body>
+<div class="page-layout">
+<aside class="toc-sidebar" aria-label="Page navigation">
+<details class="toc-shell" open>
+<summary>Contents</summary>
+<nav class="toc" aria-label="Contents">
+<strong>Contents</strong>
+<ol>
+<li><a href="#motivation">Motivation</a></li>
+<li><a href="#model">How the model works</a>
+<ol>
+<li><a href="#step-1">Base damage endpoints</a></li>
+<li><a href="#step-2">Level-difference and armor factors</a></li>
+<li><a href="#step-3">Skill multipliers</a></li>
+<li><a href="#step-4">Critical-hit check</a></li>
+<li><a href="#step-5">Latent random roll</a></li>
+<li><a href="#step-6">Final damage from the roll</a></li>
+</ol></li>
+<li><a href="#compact">Compact model overview</a></li>
+<li><a href="#technical">Why the chart has pile-ups and gaps</a></li>
+<li><a href="#outlook">Outlook</a></li>
+<li><a href="#established">What is and is not established</a></li>
+</ol>
+</nav>
+</details>
+</aside>
+<main>
+<header class="topbar">
+<div>
+<h1>Neoquest 2 - Physical Damage PMF Visualizer</h1>
+<p class="subtitle">by 4kizeta · <span id="modelVersion">Model v1.0 · 2026-12-15</span></p>
+</div>
+</header>
+<div class="visualizer-shell" id="visualizerShell">
+<button type="button" id="fsExit" class="fs-exit" aria-label="Exit full screen">&#10005; Exit full screen</button>
+<section class="panel">
+<div class="control-section">
+<h3>Player character / Enemy</h3>
+<div class="toprow">
+<label for="char">Character
+        <select id="char">
+<option>Rohane</option><option>Mipsy</option><option>Talinia</option><option>Velm</option>
+</select>
+</label>
+<label for="boss" id="boss-label">Boss (optional)
+        <select id="boss"></select>
+        <span class="bossflag" id="bossArmorNote" hidden></span>
+</label>
+</div>
+<div class="skillnote" hidden="" id="bossNote"></div>
+</div>
+<div class="control-section" id="skillsSection">
+<h3>Skills</h3>
+<div class="toprow" id="skillRow">
+<label for="di" id="di-label">Damage Increase (DI)
+        <select id="di"></select>
+</label>
+<label for="cf" id="cf-label">Combat Focus (CF)
+        <select id="cf"></select>
+</label>
+<label for="ibd" id="ibd-label">Increased Bow Damage (IBD)
+        <select id="ibd"></select>
+</label>
+<label for="ca" id="ca-label" class="disabled-skill">Critical Attacks (CA)
+        <select id="ca" disabled aria-disabled="true"><option>Use slider</option></select>
+</label>
+</div>
+<div class="skillnote" hidden="" id="mtNote">
+<strong>Multiple Targets (MT).</strong> This skill has no damage multiplier. Its 15 levels only raise the number of targets hit and
+      shorten the cooldown. Each target is rolled individually from the damage distribution shown below, so the MT level does not change
+      the chart.
+    </div>
+</div>
+<div class="control-section" id="statsSection">
+<h3>Stats</h3>
+<div class="controls" id="controls"></div>
+</div>
+<div class="stats">
+<div class="stat"><div class="label">Level-difference factor M<sub>L,E</sub></div><div class="value" id="mleOut">—</div></div>
+<div class="stat"><div class="label">Armor multiplier M<sub>A</sub></div><div class="value" id="kOut">—</div><div class="subline" id="aeffOut" style="color: var(--text);"></div></div>
+<div class="stat missstat"><div class="label">Miss chance</div><div class="value" id="missOut">—</div></div>
+<div class="stat"><div class="label">Regular damage range</div><div class="value" id="rangeOut">—</div></div>
+<div class="stat critstat"><div class="label">Crit chance</div><div class="value" id="critOut">—</div><div class="subline" id="critDmgOut"></div></div>
+<div class="stat"><div class="label">Mean damage per attack</div><div class="value" id="meanOut">—</div></div>
+</div>
+<div class="warning" id="warning" role="status"></div>
+</section>
+<section class="panel" id="pmfPanel">
+<div class="chart-heading">
+<div>
+<strong>Predicted damage distribution</strong>
+<div class="note">The bars show the probability of each possible damage value per attack. Hover over a bar (or tap it on a touch screen) to see its exact probability. The same values are available as text below the chart.</div>
+<div class="legend">
+<span><i class="sw-hit"></i>Damage</span>
+<span><i class="sw-max"></i>Maximum damage</span>
+<span><i class="sw-crit"></i>Crit</span>
+<span><i class="sw-miss"></i>Miss</span>
+</div>
+</div>
+<div class="chart-actions"><button id="copyLink" type="button">Copy link to this setup</button><button id="reset">Reset parameters</button><button id="fullscreenChart" type="button" aria-pressed="false">Full-screen chart</button></div>
+</div>
+<div class="chart-wrap"><canvas id="chart" role="img" aria-label="Predicted damage distribution"></canvas></div>
+<div class="chart-tooltip" id="chartTooltip"></div>
+<details class="datatable" id="dataDetails">
+<summary>Show the distribution as a table</summary>
+<div class="tablewrap"><table><thead><tr><th>Outcome</th><th>Damage</th><th>Probability</th></tr></thead><tbody id="dataBody"></tbody></table></div>
+</details>
+</section>
+</div>
+<section class="panel doc">
+
+<h2 id="motivation">Motivation</h2>
+<p>Neoquest 2 is a browser game hosted by Neopets and was released in January 2004. Because the server-side logic behind the game is not publicly available, most resources about the game's mechanics remain relatively surface-level. In 2023, Ian Convy mathematically reverse-engineered many of the game's broad mechanics (<a href="https://ianconvy.github.io/projects/other/neoquest/neoquest.html#overview" target="_blank" rel="noopener">Convy's project</a>). Yet, to my knowledge, an accurate model of damage mechanics has remained elusive for more than two decades.</p>
+<p>After rediscovering the game in 2026, I became interested in identifying deterministic relationships within its combat system that could reveal the underlying physical-damage calculation from sparse observations. Two discoveries proved particularly useful:</p>
+<ol>
+  <li>Rohane's critical-strike damage is deterministically linked to maximum non-critical damage.</li>
+  <li>Certain combinations of combat stats produce exact, periodically structured gaps in the set of possible damage values.</li>
+</ol>
+<p>Together, these observations made it possible to investigate both the damage endpoints and the hidden damage quantizer, which led me to build this predictive model of physical damage.</p>
+<p>I hope the following findings will help players get a deeper understanding of the physical damage side of combat mechanics and maybe even prove useful for refining strategies in the speedrunning community.</p>
+</section>
+<section class="panel doc">
+
+<h2 id="model">How the model works</h2>
+<div class="caveat">
+  <p><strong>Prototype status &amp; feedback:</strong> This model is still a prototype. It aims to predict player-character physical damage accurately, but it remains a mathematical reconstruction — not a claim about the game's actual implementation or source code, which remains publicly unknown. The model's reliability is dependent on the tested parameter ranges. Predictions outside those ranges should be treated as extrapolations, even when the underlying equations remain mathematically well-defined. If you observe damage values or miss rates that deviate noticeably from these predictions, feel free to <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">open an issue on the GitHub repository</a> with the combat stats. Deviations from the model could provide clues that lead to further insights and refinements.</p>
+  <p>The following is an explanation of the model and its current mathematical formulation. Datasets and a full write-up of the detailed derivation of my model might follow in the future.</p>
+</div>
+<p>The model proceeds through six stages, branching at stage 4 between an immediate critical hit and the non-critical random roll.</p>
+<div class="pipeline" aria-label="Overview of the damage calculation stages"><ol>
+<li><strong>Compute base damage endpoints</strong><span>Derive <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> from character level <span class="latex-inline">\(L\)</span> and weapon damage <span class="latex-inline">\(W\)</span>.</span></li>
+<li><strong>Apply level-difference and armor factors</strong><span>Factor in multipliers from enemy level <span class="latex-inline">\(E\)</span> and enemy armor <span class="latex-inline">\(A\)</span>.</span></li>
+<li><strong>Apply skill multipliers</strong><span>Factor in multipliers obtained from skills.</span></li>
+<li><strong>Resolve critical-hit branch</strong><span>If a critical hit triggers, bypass the next steps and output critical damage directly.</span></li>
+<li><strong>Draw the latent random roll</strong><span>On a non-critical attack, a random number <span class="latex-inline">\(r\)</span> is drawn (&ldquo;latent roll&rdquo;). It appears not to depend on any stats.</span></li>
+<li><strong>Compute final damage from the random roll</strong><span>A low roll <span class="latex-inline">\(r\)</span> is a miss (0 damage). Any other roll is converted into an integer damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</span></li>
+</ol></div>
+
+<h3 id="step-1">1. Construct the base damage endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span></h3>
+<p>Each character has a fixed level-scaling parameter <span class="latex-inline">\(a\)</span>. The character level <span class="latex-inline">\(L\)</span> determines the base minimum damage, while <span class="latex-inline">\(L\)</span> together with weapon damage <span class="latex-inline">\(W\)</span> determines the base maximum damage. Thus, <span class="latex-inline">\(W\)</span> enters only the computation of <span class="latex-inline">\(B_{\max}\)</span>, not <span class="latex-inline">\(B_{\min}\)</span>. These base endpoints are computed before enemy level, armor, or skills are applied. Being unarmed corresponds to weapon damage <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span>.</p>
+<div class="tablewrap">
+  <table class="mini scale-table">
+    <thead>
+      <tr>
+        <th>Character</th>
+        <th>Rohane</th>
+        <th>Mipsy</th>
+        <th>Talinia</th>
+        <th>Velm</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Level scaling <span class="latex-inline">\(a\)</span></th>
+        <td>10</td>
+        <td>5</td>
+        <td>8</td>
+        <td>6</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<div class="eq"><span class="latex-display">\[\begin{aligned}B_{\min}&amp;=\frac{a}{40}(L+4)\\[6pt]B_{\max}&amp;=3B_{\min}+\frac{W+2}{2}\end{aligned}\]</span></div>
+
+<h3 id="step-2">2. Apply the level-difference and armor factors to each <span class="latex-inline">\(B\)</span></h3>
+<p>The base endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> are multiplied by a level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> and an armor factor <span class="latex-inline">\(M_A\)</span>.</p> 
+<p>The level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> increases the base damage endpoints by 2% per level the player character is above the enemy level and decreases them by 7% per level the enemy is above the player character. This can be written as:</p>
+<div class="eq"><span class="latex-display">\[M_{L,E}=\begin{cases}1+\dfrac{2}{100}(L-E),&amp;L\geq E\\[8pt]1-\dfrac{7}{100}(E-L),&amp;L&lt;E\end{cases}\]</span></div>
+<p>The armor factor <span class="latex-inline">\(M_A\)</span> resembles a physical damage reduction of 0.5% per point of enemy armor <span class="latex-inline">\(A\)</span>, such that <span class="latex-inline">\(A=100\)</span> halves the base damage endpoints:</p>
+<div class="eq"><span class="latex-display">\[M_A=1-\frac{A}{200}\]</span></div>
+<div class="caveat">
+  <p><strong>Special case A &gt; 100:</strong> It seems that every point of enemy armor beyond 100 carries only half of that effect. This was measured in the fight against King Terask (2), who has armor <span class="latex-inline">\(A=100\)</span> and can cast a buff increasing his armor by 30. This should result in <span class="latex-inline">\(A=130\)</span>. However, critical-damage analysis shows an effective armor of <span class="latex-inline">\(A_{\mathrm{eff}}=115\)</span>. Other tested enemies show a simple additive effect of armor buffs, although all tested ones remain at a total armor value of <span class="latex-inline">\(A\leq 100\)</span>. The only common enemies I know that have <span class="latex-inline">\(A&gt;0\)</span> are Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>), the latter could be tested if buffed.</p>
+  <p>This gives reason to write the armor factor for enemies <span class="latex-inline">\(M_A\)</span> hypothetically as:</p>
+  <div class="eq"><span class="latex-display">\[M_A=1-\frac{\min(A,100)+\frac{1}{2}\max(A-100,0)}{200}\]</span></div>
+</div>
+<p>These factors <span class="latex-inline">\(M_{L,E}\)</span> and <span class="latex-inline">\(M_A\)</span> are multiplied to each base endpoint, <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span>. The resulting values, <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span>, are the rounded damage endpoints before any skill multipliers are applied in the next step:</p>
+<div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\]</span></div>
+<p>The bar marks <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span> as the <em>pre-skill</em> endpoints: they depend only on the level-difference and armor factors. Step 3 turns them into the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span> (without bar) by applying the skill multiplier and a second rounding step.</p>
+<div class="caveat">
+  <p><strong>Untested lower-floor edge case:</strong> The model applies a lower bound of 1 to each pre-skill damage endpoint whenever its raw value would round below 1. This can occur not only when <span class="latex-inline">\(M_{L,E}\)</span> is negative for <span class="latex-inline">\(E-L&gt;14\)</span>, but also with positive level and armor multipliers when the raw endpoint is below 0.5. The existence and exact behavior of this floor have not been verified in-game. Until tested, I use the following hypothetical clamp:</p>
+  <div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\max\left(1,\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\max\left(1,\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\right)\]</span></div>
+</div>
+
+<h3 id="step-3">3. Apply the character's skill multipliers to each pre-skill endpoint</h3>
+<p>Only Rohane and Talinia have skills that affect physical damage:</p>
+<div class="eq"><span class="latex-display">\[S_{\mathrm{skill}}=\begin{cases}S_{DI}\cdot S_{CF},&\text{Rohane},\\[3pt]S_{IBD},&\text{Talinia},\\[3pt]1,&\text{Mipsy or Velm}.\end{cases}\]</span></div>
+<p>Here, <span class="latex-inline">\(S_{DI}\)</span> and <span class="latex-inline">\(S_{CF}\)</span> are the percentage multipliers for Rohane's Damage Increase and Combat Focus skills; <span class="latex-inline">\(S_{IBD}\)</span> is Talinia's Increased Bow Damage multiplier. Talinia's Multiple Targets (MT) does not alter damage; increasing its level only changes how many targets are hit and how quickly the skill comes off cooldown. Each target of Talinia's MT skill is rolled individually from the damage distribution shown above, so the MT level does not change the chart. The relevant physical-skill multipliers are:</p>
+<div class="skill-tables">
+  <div><h4>Rohane — Damage Increase, \(S_{DI}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>103%</td><td>106%</td><td>109%</td><td>112%</td><td>115%</td><td>118%</td><td>121%</td><td>123%</td><td>125%</td><td>127%</td><td>129%</td><td>131%</td><td>133%</td><td>135%</td><td>137%</td></tr></table></div></div>
+  <div><h4>Rohane — Combat Focus, \(S_{CF}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>97%</td><td>95%</td><td>92%</td><td>90%</td><td>87%</td><td>85%</td><td>83%</td><td>80%</td><td>78%</td><td>76%</td><td>74%</td><td>72%</td><td>70%</td><td>68%</td><td>66%</td></tr></table></div><p class="small"><strong>Note:</strong> The damage Rohane takes from enemies is decreased much more!</p></div>
+  <div><h4>Talinia — Increased Bow Damage, \(S_{IBD}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>105%</td><td>110%</td><td>115%</td><td>120%</td><td>125%</td><td>130%</td><td>135%</td><td>140%</td><td>145%</td><td>150%</td><td>155%</td><td>160%</td><td>165%</td><td>170%</td><td>175%</td></tr></table></div></div>
+</div>
+<p>Rounding in the game makes exact identification of the multipliers almost impossible. Nevertheless, my measurements identify Rohane's skills on a 0.5% grid and Talinia's on a 1% grid. For example, a Rohane multiplier listed as 127% cannot be 126.5% or 127.5%.</p>
+<p>These skill multipliers <span class="latex-inline">\(S_{\mathrm{skill}}\)</span> are applied to <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span>, followed by another rounding step, to receive the final damage endpoints:</p>
+<div class="eq"><span class="latex-display">\[\begin{aligned}D_{\min}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\min})\\[6pt]D_{\max}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\max})\end{aligned}\]</span></div>
+<p>For characters without damage skills (Mipsy, Velm) and for skills at level 0, <span class="latex-inline">\(D_{\min}=\bar{D}_{\min}\)</span> and <span class="latex-inline">\(D_{\max}=\bar{D}_{\max}\)</span>. Everything after this step (critical damage, the latent roll and the quantizer) works with the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</p>
+
+<h3 id="step-4">4. Resolve the critical-hit check</h3>
+<p>Rohane is the only playable character that can critically strike and his critical multiplier is 4/3. Critical damage is fully deterministic and computed as:</p>
+<div class="eq"><span class="latex-display">\[D_{crit}=\operatorname{round}\!\left(\frac{4}{3}D_{\max}\right)\]</span></div>
+<p>Critical-hit checks occur before the random damage roll, and a critical hit can never miss. Consequently, increasing critical-hit chance also reduces the overall miss chance. The critical-hit chance granted by Rohane's Critical Attacks (CA) skill has not yet been measured accurately. Establishing each level's crit chance confidently to within 1 percentage point would require a very large amount of data. However, rough estimates from gathering sparse data manually for each skill level might follow in the future.</p>
+<p>Instead, the visualizer provides a slider to adjust critical-hit chance freely. As a rough guide, CA level 1 gives about 3% critical-hit chance, level 5 about 8–9%, and level 15 about 45–50%. These estimates suggest that higher CA levels provide substantially larger gains in critical-hit chance per skill point, and therefore a greater increase in average damage, than lower levels.</p>
+
+<h3 id="step-5">5. Perform the latent random roll</h3>
+<p>If the attack is not a critical hit, the game needs a mechanism for selecting a random damage value inclusively between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>. To represent this process, the model draws a latent roll <span class="latex-inline">\(r\)</span> from a random variable <span class="latex-inline">\(R\)</span>. A miss threshold and a quantizer then convert <span class="latex-inline">\(r\)</span> into either an integer damage value in <span class="latex-inline">\([D_{\min},D_{\max}]\)</span> or a miss (0 damage). Their definitions are given in the next section. For physical damage, <span class="latex-inline">\(R\)</span> appears to be fixed and does not seem to depend on character or stats such as <span class="latex-inline">\(L\)</span>, <span class="latex-inline">\(E\)</span>, <span class="latex-inline">\(W\)</span>, or <span class="latex-inline">\(A\)</span>.</p>
+<p>The <span class="latex-inline">\(R\)</span> used here is a fitted approximation, not a reconstruction of the game's code. It is a flexible, multi-parameter fit (a shifted max-of-<span class="latex-inline">\(N\)</span> roll plus a bonus roll). On grounds of parsimony, I doubt that the game's true random variable has this exact form. Nevertheless, the fit matches the observed data comfortably to within the level of statistical noise at sample sizes that are feasible to collect manually, making it an accurate working approximation for predictions. If a more parsimonious and conceptually sound <span class="latex-inline">\(R\)</span> is found, I will update the model accordingly.</p>
+<p>The fitted model for <span class="latex-inline">\(R\)</span> is specified as follows:</p>
+<div class="latent-grid">
+  <div class="latent-card"><strong><span class="latex-inline">\(N\)</span> discrete uniform draws</strong><span class="latex-display">\[X_i\overset{\text{i.i.d.}}{\sim}\operatorname{DiscreteUniform}\{0,1,\ldots,62\}\]</span><p>Each draw uses one of the 63 integers from 0 through 62. The draws are mutually independent.</p></div>
+  <div class="latent-card"><strong>Probability of <span class="latex-inline">\(N\)</span> draws</strong><span class="latex-display">\[\begin{aligned}P(N=1)&=0.100,\\P(N=2)&=0.605,\\P(N=3)&=0.295\end{aligned}\]</span><p>The model makes either one, two, or three independent draws, with the number of draws selected according to the probabilities above, and takes the maximum value.</p></div>
+  <div class="latent-card"><strong>Independent offset</strong><span class="latex-display">\[\begin{aligned}J&\sim\operatorname{Bernoulli}(0.1975),\\Y\mid J=1&\sim\operatorname{DiscreteUniform}\{0,\ldots,17\},\\Y\mid J=0&\sim\operatorname{DiscreteUniform}\{0,\ldots,33\}\end{aligned}\]</span><p>The Bernoulli variable chooses the shorter range with probability 0.1975 and the longer range otherwise. Then <span class="latex-inline">\(Y\)</span> is drawn uniformly from the selected range. The choice and offset are independent of the <span class="latex-inline">\(X_i\)</span> draws.</p></div>
+</div>
+<div class="eq latent-result"><span class="latex-display">\[R=\max(X_1,\ldots,X_N)+Y\]</span></div>
+
+<h3 id="step-6">6. Compute final damage from the random roll</h3>
+<p>The realized latent roll <span class="latex-inline">\(r\)</span> from the previous step needs to be mapped to either a miss (<span class="latex-inline">\(0\)</span> damage) or a damage value in <span class="latex-inline">\([D_{\min}, D_{\max}]\)</span>. To achieve this, <span class="latex-inline">\(r\)</span> is compared with the miss threshold <span class="latex-inline">\(c\)</span>. The threshold depends on the signed level difference <span class="latex-inline">\(\Delta_L=L-E\)</span> and is given by:</p>
+<div class="eq"><span class="latex-display">\[c=\min\!\left(31,\max\!\left(0,41-5\Delta_L\right)\right)\]</span></div>
+<div class="caveat">
+  <p><strong>Limited testing of the miss threshold:</strong> The miss chance was only tested with sparse data, and the region <span class="latex-inline">\(L&lt;E+3\)</span> (where the upper clamp <span class="latex-inline">\(c=31\)</span> applies) needs further testing. Nevertheless, the current clamps in the threshold formula match my observations well.</p>
+</div>
+<p>Two cases can emerge depending on the roll <span class="latex-inline">\(r\)</span>:</p>
+<div class="case">
+<p><strong>If <span class="latex-inline">\(r\leq c\)</span>&nbsp;:</strong></p>
+<p>The attack misses and deals <span class="latex-inline">\(D=0\)</span> damage.</p>
+</div>
+<div class="case">
+<p><strong>If <span class="latex-inline">\(r&gt;c\)</span>&nbsp;:</strong></p>
+<p>The attack hits. The threshold <span class="latex-inline">\(c\)</span> is then subtracted from the realized roll <span class="latex-inline">\(r\)</span>. I denote the resulting shifted roll by <span class="latex-inline">\(t\)</span> and the corresponding shifted random variable by <span class="latex-inline">\(T\)</span>:</p>
+<div class="eq"><span class="latex-display">\[t=r-c,\qquad T=R-c\]</span></div>
+<p>The shifted roll <span class="latex-inline">\(t\)</span> is passed to the quantizer. Let <span class="latex-inline">\(\Delta_D=D_{\max}-D_{\min}\)</span> be the width of the damage interval, and <span class="latex-inline">\(T_c=80-c\)</span> be the number of latent hit values (<span class="latex-inline">\(t=1,\ldots,T_c\)</span>). The quantizer converts <span class="latex-inline">\(t\)</span> into an integer damage offset:</p>
+<div class="eq"><span class="latex-display">\[k(t)=\operatorname{int}\!\left(\frac{\Delta_D t-1}{T_c}\right),\qquad T_c=80-c\]</span></div>
+<p>Finally, the offset is capped at <span class="latex-inline">\(\Delta_D\)</span> and added to the minimum endpoint to obtain the final damage:</p>
+<div class="eq"><span class="latex-display">\[D=D_{\min}+\min\!\left(\Delta_D,k(t)\right)\]</span></div>
+</div>
+<p>The quantizer and upper clamp map every hit roll to an integer damage value in the interval <span class="latex-inline">\([D_{\min},D_{\max}]\)</span>. For a positive-width damage interval, <span class="latex-inline">\(\Delta_D\geq1\)</span>, the clamp creates a terminal pile-up: every shifted roll <span class="latex-inline">\(t\geq T_c+1\)</span> reaches the maximum endpoint. Since <span class="latex-inline">\(t=r-c\)</span> and <span class="latex-inline">\(T_c=80-c\)</span>, this is equivalent to <span class="latex-inline">\(r\geq81\)</span>. Therefore, within the non-critical branch, the probability mass at maximum damage is <span class="latex-inline">\(P(R\geq81)\)</span> and independent of the damage-interval width <span class="latex-inline">\(\Delta_D\)</span> (for <span class="latex-inline">\(\Delta_D&gt;1\)</span>) as well as the threshold <span class="latex-inline">\(c\)</span>. Critical strike chance <span class="latex-inline">\(p_c\)</span> does affect the terminal probability <span class="latex-inline">\(P(D=D_{\max})\)</span>, however, because the critical-strike check is resolved before the non-critical damage roll:</p>
+<div class="eq"><span class="latex-display">\[P(D=D_{\max})=(1-p_c)\cdot P(R\geq81),\qquad \Delta_D\geq1\]</span></div>
+
+<h3 id="compact">Compact model overview</h3>
+<p>In a concise fashion, the model can be stated as:</p>
+<ol class="compact">
+<li><strong>Base damage endpoints:</strong>
+<div class="eq"><span class="latex-display">\[\begin{aligned}B_{\min}&amp;=\frac{a}{40}(L+4)\\[6pt]B_{\max}&amp;=3B_{\min}+\frac{W+2}{2}\end{aligned}\]</span></div></li>
+<li><strong>Pre-skill damage endpoints:</strong>
+<div class="eq"><span class="latex-display">\[\begin{gathered}\begin{aligned}\bar{D}_{\min}&amp;=\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\\[6pt]\bar{D}_{\max}&amp;=\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\end{aligned}\\[4pt]\text{\small Hypothetical clamp omitted here}\end{gathered}\]</span></div></li>
+<li><strong>Final damage endpoints:</strong>
+<div class="eq"><span class="latex-display">\[\begin{aligned}D_{\min}&amp;=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\min})\\[6pt]D_{\max}&amp;=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\max})\end{aligned}\]</span></div></li>
+<li><strong>Critical damage:</strong>
+<div class="eq"><span class="latex-display">\[D_{crit}=\operatorname{round}\!\left(\frac{4}{3}D_{\max}\right)\]</span></div></li>
+<li><strong>Latent roll:</strong> For a non-critical attack, draw the latent roll <span class="latex-inline">\(r\)</span> from <span class="latex-inline">\(R\)</span>.<div class="eq"><span class="latex-display">\[R=\max(X_1,\ldots,X_n)+Y\]</span></div></li>
+<li><strong>Final damage:</strong>
+<div class="eq"><span class="latex-display">\[D=\begin{cases}0, &amp; r\leq c,\\[6pt] D_{\min}+\min\!\left(\Delta_D,\operatorname{int}\!\left(\dfrac{\Delta_D\, t-1}{T_c}\right)\right), &amp; r&gt;c,\quad t=r-c.\end{cases}\]</span></div>
+Exact model mechanics and symbols are defined in their corresponding sections above.</li>
+</ol>
+
+<h3 id="technical">Why the chart has pile-ups and gaps (technical explanation)</h3>
+<p>In short, the game maps a fixed number of discrete latent rolls onto an integer damage range of varying width, so some damage values inevitably receive more roll outcomes than others (or none at all). The full mathematical explanation follows.</p>
+<p>For some configurations the PMF shows pile-ups (some damage values are much more likely than their neighbors) and gaps (damage
+       values with probability exactly zero). Both come from the quantizer in step 6. A hit with latent value <span class="latex-inline">\(t\)</span> is sent to the
+       damage index <span class="latex-inline">\(k(t)=\operatorname{int}\left(\frac{\Delta_D t-1}{T_c}\right)\)</span>, which is an integer-valued linear quantizer of <span class="latex-inline">\(t\)</span> with rational slope <span class="latex-inline">\(\alpha=\Delta_D/T_c\)</span>. This creates a periodic, rational analogue of a Beatty sequence: a classical Beatty sequence <span class="latex-inline">\(\lfloor n\alpha\rfloor\)</span> takes the integer part of multiples of an irrational slope <span class="latex-inline">\(\alpha\)</span>, whereas here the slope is rational, so the pattern of steps repeats exactly instead of never repeating.</p>
+<p>Now, let <span class="latex-inline">\({\tau }_{k}\)</span> be the first value of <span class="latex-inline">\(t\)</span> that lands in bin <span class="latex-inline">\(k\)</span>:</p>
+<div class="eq"><span class="latex-display">\[\tau_k = \left\lceil\frac{kT_c+1}{\Delta_D}\right\rceil\]</span></div>
+<p>Each damage value <span class="latex-inline">\(D_{\min}+k\)</span> owns a stretch of latent values: all <span class="latex-inline">\(t\)</span> from <span class="latex-inline">\(\tau_k\)</span> up to just before <span class="latex-inline">\(\tau_{k+1}\)</span>, where the next bin begins. Its probability is simply the sum of the probabilities of exactly those rolls. This holds for every bin below the cap (<span class="latex-inline">\(k&lt;\Delta_D\)</span>). The top value <span class="latex-inline">\(D_{\max}\)</span> is the exception, since it additionally collects every roll beyond the cap (the terminal pile-up from step 6):</p>
+<div class="eq"><span class="latex-display">\[P(D={D}_{\min}+k)=\sum_{t={\tau }_{k}}^{{\tau }_{k+1}-1}P(R=c+t),\qquad 0\leq k&lt;\Delta _{D},\]</span></div>
+<p>In other words, the mass of a damage value is the sum of the latent probabilities over the <span class="latex-inline">\({n}_{k}\)</span> values of <span class="latex-inline">\(t\)</span> that map to it. This count <span class="latex-inline">\(n_k\)</span> can be described by a modulo wave with the following properties:</p>
+<div class="eq">
+<p><strong>Bin count <span class="latex-inline">\(n_k\)</span>:</strong><br>The modulo wave determines how many latent-roll values <span class="latex-inline">\(t\)</span> are assigned to damage bin <span class="latex-inline">\(k\)</span>: a baseline of <span class="latex-inline">\(\operatorname{int}(T_c/\Delta_D)\)</span> values, plus one additional value whenever the phase <span class="latex-inline">\(\rho_k\)</span> lies below the rotation number <span class="latex-inline">\(\omega\)</span>:</p>
+<span class="latex-display">\[n_k=\tau_{k+1}-\tau_k=\operatorname{int}\left(\frac{T_c}{\Delta_D}\right)+\theta(\omega-\rho_k)\]</span>
+<p><strong>Period <span class="latex-inline">\(q\)</span>:</strong><br>The bin counts <span class="latex-inline">\(n_k\)</span> repeat exactly after <span class="latex-inline">\(q\)</span> bins, because the baseline is constant and only the wave depends on <span class="latex-inline">\(k\)</span>. Here <span class="latex-inline">\(g\)</span> is the greatest common divisor of <span class="latex-inline">\(\Delta_D\)</span> and <span class="latex-inline">\(T_c\)</span>:</p>
+<span class="latex-display">\[g=\gcd(\Delta_D,T_c),\qquad q=\frac{\Delta_D}{g},\qquad n_k=n_{k+q}\]</span>
+<p><strong>Phase <span class="latex-inline">\(\rho_k\)</span>:</strong><br>The phase offset of the wave at damage bin <span class="latex-inline">\(k\)</span>, normalized to the unit interval, is:</p>
+<span class="latex-display">\[\rho_k=\frac{(-kT_c-1)\bmod\Delta_D}{\Delta_D}\]</span>
+<p><strong>Rotation number <span class="latex-inline">\(\omega\)</span>:</strong><br>The rotation number is the fractional part of the ratio <span class="latex-inline">\(T_c/\Delta_D\)</span>, i.e. the number of latent hit values <span class="latex-inline">\(T_c\)</span> divided by the width of the damage interval <span class="latex-inline">\(\Delta_D\)</span>:</p>
+<span class="latex-display">\[\omega=\frac{T_c}{\Delta_D}\bmod 1\]</span>
+</div>
+<p>Here, <span class="latex-inline">\(\theta\)</span> is the Heaviside step function, with <span class="latex-inline">\(\theta(0)=0\)</span>. The wave described above therefore modulates the shifted-roll distribution <span class="latex-inline">\(P(T)\)</span> through the quantizer: it determines how many latent-roll values contribute to each damage bin.</p>
+<p>This produces periodic pile-ups or gaps in the resulting damage PMF:</p>
+<ul>
+<li><strong>Pile-ups</strong> (<span class="latex-inline">\({T}_{c}&gt;\Delta _{D}\)</span>): Every bin receives <span class="latex-inline">\(\operatorname{int}(\frac{{T}_{c}}{\Delta _{D}})\)</span> or one more value of
+          <span class="latex-inline">\(t\)</span>. The heavier bins are exactly those with <span class="latex-inline">\({\rho }_{k}&lt;\omega\)</span>, which form a periodic balanced pattern and resemble a rational analogue of a Sturmian sequence. The Sturmian analogy refers to the balance property: the counts of heavier bins in any two blocks of the same length differ by at most one. Unlike a classical Sturmian sequence, this rational-slope pattern is periodic. As a result, the PMF is a smooth envelope that follows the shape of <span class="latex-inline">\(P(R=c+t)\)</span> and is multiplied by this periodic modulation.</li>
+<li><strong>Gaps</strong> (<span class="latex-inline">\({T}_{c}&lt;\Delta _{D}\)</span>): Now <span class="latex-inline">\({n}_{k}\)</span> is 0 or 1, and bins with <span class="latex-inline">\({n}_{k}=0\)</span> can
+          never occur, however large the sample. This makes gaps detectable with relatively sparse data: an observed value establishes that a bin is reachable, while repeated non-observation of a periodically predicted unreachable bin requires far less data than estimating the probabilities of pile-up bins with useful precision.</li>
+<li><strong>One-to-one bin assignment</strong> (<span class="latex-inline">\(T_c=\Delta_D\)</span>): Each non-terminal damage bin receives exactly one latent-roll value, because the quantizer advances by one damage bin for every increment of the latent value. There are therefore no quantizer-induced pile-ups or gaps, and the periodic bin-count modulation disappears completely. Below the terminal cap, the resulting PMF follows the shifted latent-roll probabilities directly, without the alternating bin-count structure present in the pile-up and gap cases. As a result, these configurations are especially useful for measuring the distribution of the random variable <span class="latex-inline">\(R\)</span>.</li>
+<li><strong>Period and rotation number:</strong> The wave depends on <span class="latex-inline">\(k\)</span> only through <span class="latex-inline">\(k{T}_{c}\bmod\Delta _{D}\)</span>, so it repeats with period <span class="latex-inline">\(q\)</span> above. Its rotation number is the fractional part of the ratio <span class="latex-inline">\({T}_{c}/\Delta _{D}\)</span>, i.e. the number of latent hit values <span class="latex-inline">\(T_c\)</span> divided by the width of the damage interval <span class="latex-inline">\(\Delta_D\)</span>, written <span class="latex-inline">\({T}_{c}/\Delta _{D}\bmod 1\)</span>. Taking modulo 1 removes the integer part: that integer gives the baseline number of latent values per bin, while the fractional part gives the fraction of bins that receive one additional value. Equivalently, each step in <span class="latex-inline">\(k\)</span> advances the phase by this fractional amount around the unit interval. The rotation number is naturally rational as well here, and when reduced to lowest terms its denominator is exactly the period <span class="latex-inline">\(q=\Delta_D/\gcd(\Delta_D,T_c)\)</span>. A period contains <span class="latex-inline">\(({T}_{c}\bmod\Delta _{D})/g\)</span> heavier bins, or <span class="latex-inline">\({T}_{c}/g\)</span> reachable bins in the gap case.</li>
+</ul>
+<p>This periodic structure of the modulo wave makes a spectral analysis possible.</p>
+<p><strong>Spectral view &amp; sparse-data strategy:</strong> The indicator of reachable damage values, <span class="latex-inline">\(\chi (k)=\theta(n_k)\)</span>,
+       is therefore exactly periodic with period <span class="latex-inline">\(q\)</span>. Since <span class="latex-inline">\(n_k\)</span> is a non-negative integer, <span class="latex-inline">\(\chi(k)\)</span> is 0 for unreachable bins and 1 for reachable bins. Consequently, its discrete Fourier transform is a line spectrum supported on the
+       frequencies <span class="latex-inline">\(\frac{j}{q}\)</span> for <span class="latex-inline">\(j=0,\ldots ,q-1\)</span>.</p> 
+<p>Conveniently, a line spectrum can be fitted from sparse data: each observed damage value shows that the corresponding bin is reachable, and a bin that never appears while its direct neighbors are well-filled provides strong evidence for a gap. Because the bin pattern is balanced in the Sturmian sense, its balance property keeps reachable and unreachable bins evenly spread rather than leaving wide empty regions, so an isolated zero-hit bin next to relatively well-sampled neighbors is unlikely to be mere sampling noise. Moreover, every observed set of filled bins eliminates many candidate periods at once by ruling out those periods that would place a gap inside the filled set.</p>
+<p>Initial hypotheses about the exact period began to emerge quickly, which made confirming the gaps even easier, since only certain bins became gap candidates. This periodic structure made a sparse-data spectral analysis of gaps possible, and
+       it played a central role in strategically reverse engineering the quantizer.</p>
+<h3 id="outlook">Outlook</h3>
+<p>I hope the community will put the model to the test. If its predictions hold up, the model could also provide a foundation for investigating other damage mechanics in the game:</p>
+<ol>
+<li><strong>Enemy physical damage:</strong> A natural next step is to determine how enemies calculate physical damage. One promising starting point is to study enemies that can critically strike a player character with zero armor. Their critical-strike multiplier should not be assumed to be 4/3. Enemies may instead fall into classes with distinct base-damage level scalings, perhaps analogous to the player-character classes. Their damage messages — for example, &ldquo;claws&rdquo;, &ldquo;strikes&rdquo; or &ldquo;crushes&rdquo; — may help identify such classes. Once the enemy damage calculation is better understood, the high-armor edge case could be investigated by buffing Rohane&rsquo;s armor beyond <span class="latex-inline">\(A=100\)</span>.</li>
+<li><strong>Magic damage:</strong> Flasks provide a useful starting point for investigating magic damage because they have a clear, weapon-style damage value. An initial working assumption could be that common enemies, particularly in Act 1, have zero magic resistance. Magic damage may follow a multiplier structure similar to the physical-damage model, but with different slopes, clamps and parameters. After using flask damage to analyze the endpoints, it may be possible to infer the base magic-damage values of individual skills. The physical-damage miss mechanic may also have a mathematical analogue in the way enemies resist magic damage.</li>
+</ol>
+<div class="caveat" id="established">
+<p><strong>Evidence categories</strong></p>
+<ul>
+<li><strong>Observed:</strong> damage values, critical damage, and periodically recurring gaps.</li>
+<li><strong>Mathematically derived:</strong> endpoints, quantizer behavior, bin counts and periodicity.</li>
+<li><strong>Empirically fitted:</strong> the latent random variable <span class="latex-inline">\(R\)</span>.</li>
+<li><strong>Hypothesized:</strong> the precise internal implementation and untested edge cases.</li>
+</ul>
+<p><strong>What is and is not established</strong></p>
+<ul>
+<li><strong>Character damage endpoints &mdash; very strongly supported.</strong><br>I have not yet found a combat situation in which the predicted damage endpoints differ from observation.</li>
+<li><strong>Level-difference factor &mdash; very strongly supported.</strong><br>The level-difference formula is strongly supported, but the lower-floor behavior remains untested. The model applies the floor whenever either raw pre-skill endpoint would round below 1; this can occur even when <span class="latex-inline">\(E-L\leq14\)</span>, not only when <span class="latex-inline">\(E-L&gt;14\)</span>.</li>
+<li><strong>Enemy armor factor, <span class="latex-inline">\(A\leq100\)</span> &mdash; strongly supported.</strong><br>Below 100 armor the linear factor <span class="latex-inline">\(M_A=1-A/200\)</span> matches observation across all tested enemies.</li>
+<li><strong>Enemy armor factor, <span class="latex-inline">\(A&gt;100\)</span> &mdash; single data point, tentative.</strong><br>The half-effect rule rests on one observation: King Terask (2) with a +30 armor buff, whose critical-damage analysis indicates <span class="latex-inline">\(A_{\mathrm{eff}}=115\)</span> instead of 130. Many other formulas would also pass through that single point, so the rule requires further testing.</li>
+<li><strong>Critical damage multiplier &mdash; very strongly supported.</strong><br>I have not yet found a combat situation in which Rohane's critical-strike damage differs from the predicted value.</li>
+<li><strong>Quantizer formula &mdash; strongly supported.</strong><br>It predicts the observed gaps accurately and the pile-ups within the noise limits of the sparse-data approach. However, the formula is not unique: the game's actual quantizer could use a different expression that produces the same modulo waves.</li>
+<li><strong>Miss chance &mdash; supported.</strong><br>Difficult to measure accurately using sparse data. Nevertheless, the interpretation is conceptually plausible: the quantizer acts on the latent random roll shifted by a threshold <span class="latex-inline">\(c\)</span>, so rolls at or below that threshold become misses. So far, no significant deviations from the predicted miss chance have been observed, but data is obviously limited.</li>
+<li><strong>Skill-table measurements &mdash; very strongly supported.</strong><br>Discretization makes exact identification of the multipliers almost impossible. Nevertheless, my measurements identify Rohane's skill multipliers on a 0.5% grid and Talinia's on a 1% grid. For example, a Rohane multiplier listed as 127% cannot be 126.5% or 127.5%.</li>
+<li><strong>Accurate critical-strike chance &mdash; not established.</strong><br>Measuring critical-strike chance accurately is difficult within a sparse-data approach, particularly to a resolution of approximately 1%.</li>
+</ul>
+</div>
+</section>
+<footer class="note" style="margin-top: 18px; text-align: center;">
+  Code: MIT License · Model &amp; writeup: CC BY 4.0 · Unofficial fan-made analysis. Neopets and Neoquest are the property of Neopets, Inc.
+</footer>
+</main>
+</div>
+<script>
+"use strict";
+
+/* ===== CONFIGURATION ===== */
+
+const LEVEL_SCALING = { Rohane: 10, Mipsy: 5, Talinia: 8, Velm: 6 };
+
+const CONTROLS = [
+  { id: "L",    label: "L: Character level",       min: 1,  max: 60,  def: 1,  hint: "Character level, 1 to 60" },
+  { id: "W",    label: "W: Weapon damage",         min: -2, max: 120, def: -2, hint: "Weapon damage, −2 (unarmed) to 120" },
+  { id: "E",    label: "E: Enemy level",           min: 1,  max: 60,  def: 1,  hint: "Enemy level, 1 to 60" },
+  { id: "A",    label: "A: Total enemy armor",           min: 0,  max: 150, def: 0,  hint: "Armor value of the enemy, 0 to 150" },
+  { id: "crit", label: "Crit chance (%)",          min: 0,  max: 50,  def: 0,  hint: "Rohane only, 0 to 50% in 1% steps" }
+];
+
+const DEFAULT_CHAR = "Rohane";
+
+// Enemies and bosses with the E and A values worked out from measured crit and maximum damage.
+const BOSSES = [
+  { name: "Miner Foreman",       E: 8,  A: 0 },
+  { name: "Zombom",              E: 10, A: 0 },
+  { name: "Giant Sand Grundo",   E: 15, A: 0 },
+  { name: "Ramtor (1)",          E: 16, A: 0 },
+  { name: "Ramtor (2)",          E: 20, A: 0 },
+  { name: "Leximp",              E: 22, A: 0 },
+  { name: "Kolvars",             E: 26, A: 70 },
+  { name: "Scuzzy",              E: 30, A: 0 },
+  { name: "Siliclast",           E: 33, A: 0 },
+  { name: "Gebarn II",           E: 36, A: 50 },
+  { name: "The Revenant",        E: 37, A: 0 },
+  { name: "Coltzan's Ghost",     E: 39, A: 0 },
+  { name: "Anubis",              E: 40, A: 0 },
+  { name: "Meuka",               E: 43, A: 0 },
+  { name: "Spider Grundo",       E: 45, A: 0 },
+  { name: "Fire Faerie",         E: 46, A: 0 },
+  { name: "Water Faerie",        E: 46, A: 0 },
+  { name: "Dark Faerie",         E: 46, A: 0 },
+  { name: "Earth Faerie",        E: 46, A: 0 },
+  { name: "Hubrid Nox",          E: 48, A: 0 },
+  { name: "The Esophagor",       E: 50, A: 0 },
+  { name: "The Fallen Angel",    E: 52, A: 0 },
+  { name: "Devilpuss",           E: 55, A: 100 },
+  { name: "The Faerie Thief",    E: 57, A: 100 },
+  { name: "A Pant Devil",        E: 58, A: 0 },
+  { name: "King Terask (1)",     E: 60, A: 0,
+    notes: ["Father's Sword is not special here, stays W=3."] },
+  { name: "King Terask (2)",     E: 60, A: 100,
+    notes: ["Father's Sword has W=120 against King Terask (2)."] }
+];
+
+// Skill tables, levels 0 to 15 (percent). Rohane: DI and CF. Talinia: IBD.
+const DI_BONUS  = [0, 3, 6, 9, 12, 15, 18, 21, 23, 25, 27, 29, 31, 33, 35, 37];
+const CF_FACTOR = [100, 97, 95, 92, 90, 87, 85, 83, 80, 78, 76, 74, 72, 70, 68, 66];
+
+// Talinia's skill: Increased Bow Damage, +5% per level.
+const IBD_BONUS = Array.from({ length: 16 }, (_, i) => 5 * i);
+
+/* ===== GENERAL HELPERS ===== */
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function fmt(x, digits = 4) {
+  return Number(x).toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+}
+
+function byId(id) { return document.getElementById(id); }
+
+function readParams() {
+  const p = { char: byId("char").value, di: Number(byId("di").value), cf: Number(byId("cf").value), ibd: Number(byId("ibd").value) };
+  for (const c of CONTROLS) p[c.id] = Number(byId(c.id).value);
+  return p;
+}
+
+/* ===== LATENT RAW R DISTRIBUTION ===== */
+
+const X_MAX = 62;
+const X_SIZE = X_MAX + 1;
+const N_WEIGHTS = [ { n: 1, p: 0.10 }, { n: 2, p: 0.605 }, { n: 3, p: 0.295 } ];
+const Y_COMPONENTS = [ { max: 17, p: 0.1975 }, { max: 33, p: 0.8025 } ];
+
+function buildMaxPMF() {
+  const pmf = Array(X_SIZE).fill(0);
+  for (const comp of N_WEIGHTS) {
+    for (let x = 0; x <= X_MAX; x++) {
+      pmf[x] += comp.p * (Math.pow((x + 1) / X_SIZE, comp.n) - Math.pow(x / X_SIZE, comp.n));
+    }
+  }
+  return pmf;
+}
+
+function buildYPMF() {
+  const pmf = Array(34).fill(0);
+  for (const comp of Y_COMPONENTS) {
+    for (let y = 0; y <= comp.max; y++) pmf[y] += comp.p / (comp.max + 1);
+  }
+  return pmf;
+}
+
+function convolve(a, b) {
+  const out = Array(a.length + b.length - 1).fill(0);
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === 0) continue;
+    for (let j = 0; j < b.length; j++) out[i + j] += a[i] * b[j];
+  }
+  return out;
+}
+
+const R_PMF = (() => {
+  const raw = convolve(buildMaxPMF(), buildYPMF());
+  const total = raw.reduce((s, p) => s + p, 0);
+  return raw.map(p => p / total);
+})();
+
+const MODEL_VERSION = "1.0";
+
+/* ===== ENDPOINT MODEL (integer arithmetic, half-up rounding) ===== */
+
+// max( 1, round-half-up( N/40 * mleNum/100 * kNum/400 ) )
+// The value 1 is a lower floor (values below 1 are raised to 1); it is not an upper clamp.
+function endpointDamage(N, mleNum, kNum) {
+  const x = N * mleNum * kNum;
+  if (x <= 0) return 1;
+  return Math.max(1, Math.round(x / 1600000));
+}
+
+// round(4 D / 3); no ties are possible
+function critDamage(Dmax) {
+  return Math.round(4 * Dmax / 3);
+}
+
+/* ===== COMPUTE DAMAGE PMF ===== */
+
+function computePMF(p) {
+  const { L, W, E, A } = p;
+  const a = LEVEL_SCALING[p.char];
+  const deltaLevel = L - E;
+
+  const mleNum = deltaLevel >= 0 ? 100 + 2 * deltaLevel : 100 + 7 * deltaLevel;
+  // Effective armor: points beyond 100 count half (A = 130 -> A_eff = 115).
+  // Stored doubled so everything stays integer: 2*A_eff = 2*min(A,100) + max(A-100,0).
+  const AeffTimes2 = 2 * Math.min(A, 100) + Math.max(A - 100, 0);
+  const Aeff = AeffTimes2 / 2;
+  // M_A = 1 - A_eff/200, written over 400: kNum = 400 - 2*A_eff
+  const kNum = 400 - AeffTimes2;
+  const mleFactor = mleNum / 100;
+  const armorMultiplier = kNum / 400;
+
+  const Nmin = a * (L + 4);
+  const Nmax = 3 * a * (L + 4) + 20 * (W + 2);
+
+  const rawDmin = Nmin * mleNum * kNum / 1600000;
+  const rawDmax = Nmax * mleNum * kNum / 1600000;
+  const baseDmin = endpointDamage(Nmin, mleNum, kNum);
+  const baseDmax = endpointDamage(Nmax, mleNum, kNum);
+  const floorApplied = rawDmin < 0.5 || rawDmax < 0.5;
+
+  // Skills: one combined multiplier, rounded half-up once per endpoint.
+  const isRohane = p.char === "Rohane";
+  const isTalinia = p.char === "Talinia";
+  const diBonus = isRohane ? DI_BONUS[p.di] : 0;
+  const cfFactor = isRohane ? CF_FACTOR[p.cf] : 100;
+  const ibdBonus = isTalinia ? IBD_BONUS[p.ibd] : 0;
+  const skillNum = (100 + diBonus + ibdBonus) * cfFactor;   // over 10000
+  const applySkills = v => Math.round(v * skillNum / 10000);
+
+  const Dmin = applySkills(baseDmin);
+  const Dmax = applySkills(baseDmax);
+  const delta = Dmax - Dmin;
+
+  const c = Math.min(31, Math.max(0, 41 - 5 * deltaLevel));
+  const Tc = 80 - c;
+
+  // Distribution of a normal (non-crit) attack: miss or hit damage.
+  const hitMass = new Map();
+  let missBase = 0;
+  let total = 0;
+
+  for (let R = 0; R < R_PMF.length; R++) {
+    const pR = R_PMF[R];
+    if (pR === 0) continue;
+    total += pR;
+    if (R <= c) { missBase += pR; continue; }
+    const T = R - c;
+    const offset = Math.trunc((delta * T - 1) / Tc);   // int() quantizer
+    const dmg = Math.min(Dmax, Dmin + offset);
+    hitMass.set(dmg, (hitMass.get(dmg) || 0) + pR);
+  }
+
+  missBase /= total;
+
+  // Crit is rolled first, before the miss check, and only exists for Rohane.
+  const pc = isRohane ? p.crit / 100 : 0;
+  const Dcrit = critDamage(Dmax);
+  const normal = 1 - pc;                 // probability that the attack is not a crit
+
+  const bars = [{ kind: "miss", label: "Miss", x: null, probability: normal * missBase }];
+
+  let terminal = 0;
+  let meanNormalHits = 0;
+
+  for (const [dmg, mass] of [...hitMass.entries()].sort((u, v) => u[0] - v[0])) {
+    const prob = normal * mass / total;
+    meanNormalHits += dmg * prob;
+    if (dmg === Dmax) terminal = prob;
+    bars.push({ kind: dmg === Dmax ? "terminal" : "hit", label: String(dmg), x: dmg, probability: prob });
+  }
+
+  if (pc > 0) bars.push({ kind: "crit", label: "Crit", x: Dcrit, probability: pc });
+
+  return {
+    deltaLevel, mleFactor, armorMultiplier, Aeff, Bmin: Nmin / 40, Bmax: Nmax / 40, Dmin, Dmax, baseDmin, baseDmax, diBonus, cfFactor, ibdBonus, delta, c, Tc,
+    bars, terminal, pc, Dcrit, missBase,
+    miss: normal * missBase,
+    meanAttack: meanNormalHits + pc * Dcrit,
+    floorApplied, rawDmin, rawDmax
+  };
+}
+
+/* ===== CHART DRAWING AND HOVER TOOLTIP ===== */
+
+let chartHitboxes = [];
+
+// Chart colors come from the CSS variables.
+function readTheme() {
+  const css = getComputedStyle(document.documentElement);
+  const v = name => css.getPropertyValue(name).trim();
+  return {
+    grid: v("--chart-grid"), muted: v("--muted"), text: v("--text"),
+    bars: { hit: v("--bar-hit"), terminal: v("--bar-max"), crit: v("--bar-crit"), miss: v("--bar-miss") }
+  };
+}
+
+function hideTooltip() { byId("chartTooltip").style.display = "none"; }
+
+function showTooltip(bar, clientX, clientY, touch) {
+  const tip = byId("chartTooltip");
+  const title = bar.kind === "miss" ? "Miss"
+              : bar.kind === "crit" ? "Crit damage: " + bar.x
+              : "Damage: " + bar.x;
+  tip.innerHTML =
+    `<strong>${title}</strong><br>` +
+    `Probability: ${fmt(100 * bar.probability, 2)}%`;
+  tip.style.display = "block";
+  const off = 14;
+  const rect = tip.getBoundingClientRect();
+  let x = clientX + off, y = clientY + off;
+  if (touch) { x = clientX - rect.width / 2; y = clientY - rect.height - 28; if (y < 8) y = clientY + 28; }
+  if (x + rect.width > window.innerWidth - 8) x = clientX - rect.width - off;
+  if (y + rect.height > window.innerHeight - 8) y = clientY - rect.height - off;
+  tip.style.left = Math.max(8, x) + "px";
+  tip.style.top = Math.max(8, y) + "px";
+}
+
+function drawChart(result) {
+  const theme = readTheme();
+  const canvas = byId("chart");
+  const ctx = canvas.getContext("2d");
+
+  const chartWrap = canvas.parentElement;
+  const isFullscreen = document.fullscreenElement === byId("visualizerShell");
+  const compactFs = isFullscreen && window.matchMedia("(max-width: 700px), (max-height: 520px)").matches;
+  let cssWidth, cssHeight;
+  if (isFullscreen && !compactFs) {
+    const availableWidth = Math.max(1, chartWrap.clientWidth);
+    const availableHeight = Math.max(180, chartWrap.clientHeight);
+    const chartAspect = 1200 / 390;
+    cssWidth = Math.min(availableWidth, availableHeight * chartAspect);
+    cssHeight = cssWidth / chartAspect;
+  } else {
+    cssWidth = Math.max(1, chartWrap.clientWidth);
+    cssHeight = compactFs ? Math.max(260, Math.round(window.innerHeight * 0.6)) : (window.matchMedia("(max-width: 700px)").matches ? 300 : 390);
+  }
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.style.width = cssWidth + "px";
+  canvas.style.height = cssHeight + "px";
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+  chartHitboxes = [];
+  hideTooltip();
+  canvas.style.cursor = "default";
+
+  const bars = result.bars;
+  const minD = result.Dmin;
+  const maxD = Math.max(result.Dmax, result.pc > 0 ? result.Dcrit : 0);
+  const lead = 2;                                     // slots reserved for the miss bar and a gap
+  const slots = maxD - minD + 1 + lead;
+
+  const regularMaxP = Math.max(...bars.filter(b => b.kind !== "crit").map(b => b.probability), 1e-12);
+  const critMaxP = Math.max(...bars.filter(b => b.kind === "crit").map(b => b.probability), 1e-12);
+  const magnifyRegular = result.pc > 0 && critMaxP > regularMaxP * 1.8;
+  const yMax = (magnifyRegular ? regularMaxP : Math.max(regularMaxP, critMaxP)) * 1.15;
+  const critYMax = critMaxP * 1.15;
+  const narrow = cssWidth < 560;
+  const left = narrow ? 44 : 90, right = magnifyRegular ? (narrow ? 44 : 78) : (narrow ? 12 : 20), top = 28, bottom = 78;
+  const plotW = cssWidth - left - right;
+  const plotH = cssHeight - top - bottom;
+  const slot = plotW / slots;
+  const barW = Math.max(1, slot * 0.78);
+
+  const posOf = b => b.kind === "miss" ? 0 : b.x - minD + lead;
+
+  ctx.font = narrow ? "11px system-ui" : "12px system-ui";
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = theme.grid;
+  ctx.fillStyle = theme.muted;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+
+  for (let i = 0; i <= 5; i++) {
+    const f = i / 5;
+    const y = top + plotH * (1 - f);
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(cssWidth - right, y); ctx.stroke();
+    ctx.fillText(`${fmt(100 * yMax * f, narrow ? 1 : 2)}%`, left - 6, y);
+  }
+  if (magnifyRegular) {
+    ctx.textAlign = "left";
+    for (let i = 0; i <= 5; i++) {
+      const f = i / 5;
+      const y = top + plotH * (1 - f);
+      ctx.fillText(`${fmt(100 * critYMax * f, narrow ? 1 : 2)}%`, cssWidth - right + 5, y);
+    }
+    if (!narrow) {
+      ctx.save();
+      ctx.translate(cssWidth - 13, top + plotH / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = theme.bars.crit;
+      ctx.fillText("Crit probability (separate scale)", 0, 0);
+      ctx.restore();
+    }
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.bars.crit;
+    ctx.font = "11px system-ui";
+    ctx.fillText("Crit uses separate scale", cssWidth - right - 4, 13);
+  }
+
+  const sameSlotCounts = new Map();
+  for (const b of bars) {
+    if (b.kind === "miss" || b.probability <= 0) continue;
+    sameSlotCounts.set(b.x, (sameSlotCounts.get(b.x) || 0) + 1);
+  }
+  const sameSlotIndices = new Map();
+  for (const b of bars) {
+    if (b.probability <= 0) continue;
+    const count = b.kind === "miss" ? 1 : (sameSlotCounts.get(b.x) || 1);
+    const index = b.kind === "miss" ? 0 : (sameSlotIndices.get(b.x) || 0);
+    if (b.kind !== "miss") sameSlotIndices.set(b.x, index + 1);
+    const width = count > 1 ? slot * 0.36 : barW;
+    const centerWithinSlot = count > 1 ? (index + 0.5) / count : 0.5;
+    const x = left + posOf(b) * slot + centerWithinSlot * slot - width / 2;
+    const barScale = magnifyRegular && b.kind === "crit" ? critYMax : yMax;
+    const h = b.probability / barScale * plotH;
+    const y = top + plotH - h;
+    ctx.fillStyle = theme.bars[b.kind];
+    ctx.fillRect(x, y, width, h);
+    chartHitboxes.push({ kind: b.kind, x: b.x, probability: b.probability, bx: x, by: y, bw: width, bh: h });
+  }
+
+  // Axis labels
+  const labelEvery = Math.max(1, Math.ceil(slots / Math.floor(plotW / 42)));
+  ctx.fillStyle = theme.muted;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+
+  const minLabelGap = 34;
+  const dmaxX = left + (result.Dmax - minD + lead + 0.5) * slot;
+  const dcritX = result.pc > 0 ? left + (result.Dcrit - minD + lead + 0.5) * slot : null;
+  const endpointsClose = result.pc > 0 && Math.abs(dmaxX - dcritX) < minLabelGap;
+
+  for (let dmg = minD; dmg <= maxD; dmg++) {
+    const x = left + (dmg - minD + lead + 0.5) * slot;
+    const isDmax = dmg === result.Dmax;
+    const isDcrit = result.pc > 0 && dmg === result.Dcrit;
+    const isEndpoint = isDmax || isDcrit;
+    if (!isEndpoint && (dmg - minD) % labelEvery !== 0) continue;
+    if (!isEndpoint && (Math.abs(x - dmaxX) < minLabelGap ||
+        (dcritX !== null && Math.abs(x - dcritX) < minLabelGap))) continue;
+
+    ctx.font = isEndpoint ? "bold 12px system-ui" : "12px system-ui";
+    ctx.fillStyle = isDcrit && !isDmax ? theme.bars.crit : (isEndpoint ? theme.text : theme.muted);
+    const label = String(dmg);
+    let y = top + plotH + 8;
+    if (isDcrit && !isDmax && endpointsClose) y += 18;
+    ctx.fillText(label, x, y);
+  }
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = theme.muted;
+  ctx.fillText("0", left + 0.5 * slot, top + plotH + 8);
+
+  ctx.fillStyle = theme.text;
+  ctx.font = "13px system-ui";
+  ctx.fillText("Damage", left + plotW / 2, cssHeight - 23);
+
+  if (narrow) {
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Probability", 4, 2);
+  } else {
+    ctx.save();
+    ctx.translate(17, top + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Probability", 0, 0);
+    ctx.restore();
+  }
+
+  const barAt = event => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = event.clientX - rect.left;
+    const my = event.clientY - rect.top;
+    // Touch: also accept a tap slightly above a short bar, the column is the target.
+    const slop = event.pointerType === "touch" ? 6 : 0;
+    for (const bar of chartHitboxes) {
+      if (mx >= bar.bx - slop / 2 && mx <= bar.bx + bar.bw + slop / 2 && my >= bar.by - slop && my <= bar.by + bar.bh + slop) return bar;
+    }
+    return null;
+  };
+  const probe = event => {
+    const hit = barAt(event);
+    const touch = event.pointerType === "touch";
+    if (hit) { canvas.style.cursor = "pointer"; showTooltip(hit, event.clientX, event.clientY, touch); }
+    else { canvas.style.cursor = "default"; hideTooltip(); }
+  };
+  // Mouse and pen: hover. Touch: tap or drag a finger along the bars, the tooltip stays until the next tap elsewhere.
+  canvas.onpointermove = function (event) { if (event.pointerType !== "touch" || event.buttons) probe(event); };
+  canvas.onpointerdown = function (event) { if (event.pointerType === "touch") probe(event); };
+  canvas.onpointerleave = function (event) { if (event.pointerType !== "touch") { canvas.style.cursor = "default"; hideTooltip(); } };
+  canvas.onpointercancel = hideTooltip;
+}
+
+// Dismiss a touch tooltip when tapping anywhere else or scrolling.
+document.addEventListener("pointerdown", e => { if (e.target !== byId("chart")) hideTooltip(); });
+window.addEventListener("scroll", hideTooltip, { passive: true });
+
+/* ===== RENDER ===== */
+
+function render() {
+  const p = readParams();
+  const isRohane = p.char === "Rohane";
+
+  byId("crit-control").classList.toggle("disabled", !isRohane);
+  byId("crit").disabled = !isRohane;
+  byId("critnum").disabled = !isRohane;
+  const isTalinia = p.char === "Talinia";
+  const hasSkills = isRohane || isTalinia;
+  byId("di-label").hidden = !isRohane;
+  byId("cf-label").hidden = !isRohane;
+  byId("ibd-label").hidden = !isTalinia;
+  byId("ca-label").hidden = !isRohane;
+  byId("mtNote").hidden = !isTalinia;
+
+  const bossIdx = byId("boss").value;
+  const boss = bossIdx === "" ? null : BOSSES[Number(bossIdx)];
+  showBossNotes(boss);
+  const armorFlag = byId("bossArmorNote");
+  const armorChanged = boss !== null && p.A !== boss.A;
+  armorFlag.hidden = !armorChanged;
+  armorFlag.textContent = armorChanged ? `Armor changed in slider (boss default: A = ${boss.A})` : "";
+  byId("skillRow").hidden = !hasSkills;
+
+  const r = computePMF(p);
+  const pct = x => `${fmt(100 * x, 2)}%`;
+
+  byId("mleOut").textContent = `${fmt(100 * r.mleFactor, 2)}%`;
+  byId("kOut").textContent = `${fmt(100 * r.armorMultiplier, 2)}%`;
+  byId("aeffOut").textContent = `Effective armor: ${fmt(r.Aeff, 1)}`;
+  byId("missOut").textContent = pct(r.miss);
+  byId("rangeOut").textContent = `${r.Dmin} to ${r.Dmax}`;
+  byId("critOut").textContent = isRohane ? pct(r.pc) : "Rohane only";
+  byId("crit-control").querySelector(".limits").textContent =
+    "Rohane only, 0 to 50% in 1% steps" + (isRohane ? `. Current: ${pct(r.pc)}` : "");
+  byId("critDmgOut").textContent = isRohane ? `Crit damage: ${r.Dcrit}` : "";
+  byId("meanOut").textContent = fmt(r.meanAttack, 3);
+
+  byId("warning").innerHTML = r.floorApplied
+    ? "Warning: The lower floor of 1 is active for at least one damage endpoint. It can activate even when \\(E-L \\leq 14\\); this behavior remains untested in-game."
+    : "";
+  if (typeof renderMathInElement === "function") {
+    renderMathInElement(byId("warning"), { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false, strict: "ignore" });
+  }
+
+  drawChart(r);
+  lastResult = r;
+  describeChart(r, isRohane);
+  updateHash();
+}
+
+/* ===== TEXT ALTERNATIVE FOR THE CHART ===== */
+
+let lastResult = null;
+
+const KIND_LABEL = { miss: "Miss", hit: "Damage", terminal: "Maximum damage", crit: "Crit" };
+
+function describeChart(r, isRohane) {
+  const pct = x => `${fmt(100 * x, 2)}%`;
+  byId("chart").setAttribute("aria-label",
+    `Predicted damage distribution. Miss chance ${pct(r.miss)}. Non-critical damage ranges from ${r.Dmin} to ${r.Dmax}, ` +
+    `with ${pct(r.terminal)} chance of maximum damage. ` +
+    (isRohane && r.pc > 0 ? `Crit chance ${pct(r.pc)} for ${r.Dcrit} damage. ` : "") +
+    `Mean damage per attack ${fmt(r.meanAttack, 3)}. A full table follows the chart.`);
+  if (byId("dataDetails").open) fillDataTable();
+}
+
+function fillDataTable() {
+  if (!lastResult) return;
+  const rows = lastResult.bars.map(b =>
+    `<tr><td>${KIND_LABEL[b.kind]}</td><td>${b.x === null ? "0" : b.x}</td><td>${fmt(100 * b.probability, 3)}%</td></tr>`);
+  byId("dataBody").innerHTML = rows.join("");
+}
+
+byId("dataDetails").addEventListener("toggle", () => { if (byId("dataDetails").open) fillDataTable(); });
+
+/* ===== SHAREABLE STATE (URL HASH) ===== */
+
+function currentHash() {
+  const p = readParams();
+  const q = new URLSearchParams();
+  q.set("model", MODEL_VERSION);
+  if (p.char !== DEFAULT_CHAR) q.set("char", p.char);
+  const bossIdx = byId("boss").value;
+  if (bossIdx !== "") q.set("boss", BOSSES[Number(bossIdx)].name);
+  for (const c of CONTROLS) {
+    if (c.id === "crit" && p.char !== "Rohane") continue;
+    if (p[c.id] !== c.def) q.set(c.id, String(p[c.id]));
+  }
+  if (p.char === "Rohane") { if (p.di) q.set("di", String(p.di)); if (p.cf) q.set("cf", String(p.cf)); }
+  if (p.char === "Talinia" && p.ibd) q.set("ibd", String(p.ibd));
+  return q.toString();
+}
+
+function updateHash() {
+  const h = currentHash();
+  if (h === location.hash.replace(/^#/, "")) return;
+  try {
+    history.replaceState(null, "", h ? "#" + h : location.pathname + location.search);
+  } catch (e) {
+    // Some browsers refuse replaceState on file:// pages; fall back to the plain hash.
+    try { location.hash = h; } catch (e2) { /* ignore */ }
+  }
+}
+
+// Reads the hash into the controls. Anything missing or invalid falls back to its default.
+function applyHash() {
+  const raw = location.hash.replace(/^#/, "");
+  const q = new URLSearchParams(raw);
+  const ch = q.get("char");
+  byId("char").value = ch && Object.prototype.hasOwnProperty.call(LEVEL_SCALING, ch) ? ch : DEFAULT_CHAR;
+  for (const c of CONTROLS) {
+    const n = Math.round(Number(q.get(c.id)));
+    const v = q.has(c.id) && Number.isFinite(n) ? clamp(n, c.min, c.max) : c.def;
+    byId(c.id).value = v;
+    byId(c.id + "num").value = v;
+  }
+  for (const id of ["di", "cf", "ibd"]) {
+    const n = Math.round(Number(q.get(id)));
+    byId(id).value = q.has(id) && Number.isFinite(n) ? clamp(n, 0, 15) : 0;
+  }
+  const bossName = q.get("boss");
+  const idx = bossName ? BOSSES.findIndex(b => b.name === bossName) : -1;
+  byId("boss").value = idx >= 0 ? String(idx) : "";
+  if (idx >= 0) {
+    const boss = BOSSES[idx];
+    for (const [id, value] of [["E", boss.E], ["A", boss.A]]) {
+      if (!q.has(id)) {
+        byId(id).value = value;
+        byId(id + "num").value = value;
+      }
+    }
+  }
+  syncBossSelection();
+}
+
+window.addEventListener("hashchange", () => { applyHash(); render(); });
+
+byId("copyLink").addEventListener("click", async () => {
+  const btn = byId("copyLink");
+  const done = msg => { const old = "Copy link to this setup"; btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 1600); };
+  try {
+    await navigator.clipboard.writeText(location.href);
+    done("Link copied");
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = location.href; document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) { /* ignore */ }
+    document.body.removeChild(ta);
+    done(ok ? "Link copied" : "Copy the address bar");
+  }
+});
+
+/* ===== FULL-SCREEN CONFIGURABLE VISUALIZER ===== */
+const fullscreenButton = byId("fullscreenChart");
+const visualizerShell = byId("visualizerShell");
+if (!document.fullscreenEnabled || !visualizerShell.requestFullscreen) {
+  fullscreenButton.hidden = true;
+} else {
+  fullscreenButton.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement === visualizerShell) await document.exitFullscreen();
+      else await visualizerShell.requestFullscreen();
+    } catch (error) {
+      fullscreenButton.textContent = "Full-screen unavailable";
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const active = document.fullscreenElement === visualizerShell;
+    fullscreenButton.textContent = active ? "Exit full screen" : "Full-screen chart";
+    fullscreenButton.setAttribute("aria-pressed", String(active));
+    if (lastResult) drawChart(lastResult);
+  });
+}
+
+byId("fsExit").addEventListener("click", () => { if (document.fullscreenElement) document.exitFullscreen(); });
+
+/* ===== EQUATION NUMBERING ===== */
+function numberEquations() {
+  const docs = [...document.querySelectorAll(".doc")];
+  const headings = docs.flatMap(doc => [...doc.querySelectorAll("h3")]);
+  const items = docs.flatMap(doc => [...doc.querySelectorAll(".eq, .latent-card")]);
+  let headingIndex = -1;
+  let equationCount = 0;
+
+  // Process headings and equation blocks in document order. The section number
+  // follows the numbered model steps (1–6); later overview sections continue
+  // with their own heading sequence.
+  const ordered = [...headings.map(node => ({ node, type: "heading" })),
+                   ...items.map(node => ({ node, type: "equation" }))]
+    .sort((a, b) => a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+
+  for (const entry of ordered) {
+    if (entry.type === "heading") {
+      headingIndex++;
+      equationCount = 0;
+      continue;
+    }
+    const item = entry.node;
+    const old = item.querySelector(":scope > .eq-number");
+    if (old) old.remove();
+    if (headingIndex < 0) continue;
+    equationCount++;
+    const tag = document.createElement("span");
+    tag.className = "eq-number";
+    tag.textContent = `(${headingIndex + 1}.${equationCount})`;
+    item.appendChild(tag);
+  }
+}
+numberEquations();
+
+// Keep the table of contents compact on narrow screens; desktop remains expanded.
+const tocShell = document.querySelector(".toc-shell");
+const mobileLayout = window.matchMedia("(max-width: 700px)");
+function syncMobileToc() {
+  if (tocShell) tocShell.open = !mobileLayout.matches;
+}
+syncMobileToc();
+document.querySelectorAll(".toc-sidebar a").forEach(a => a.addEventListener("click", () => {
+  if (tocShell && mobileLayout.matches) tocShell.open = false;
+}));
+if (mobileLayout.addEventListener) mobileLayout.addEventListener("change", syncMobileToc);
+else if (mobileLayout.addListener) mobileLayout.addListener(syncMobileToc);
+
+/* ===== INPUT CONTROLS ===== */
+
+function buildControls() {
+  const host = byId("controls");
+  for (const c of CONTROLS) {
+    const div = document.createElement("div");
+    div.className = "control";
+    div.id = c.id + "-control";
+    div.innerHTML =
+      `<label for="${c.id}">${c.label}
+         <input id="${c.id}num" type="number" min="${c.min}" max="${c.max}" step="1" value="${c.def}">
+       </label>
+       <input id="${c.id}" type="range" min="${c.min}" max="${c.max}" step="1" value="${c.def}">
+       <div class="limits">${c.hint}</div>`;
+    host.appendChild(div);
+  }
+}
+
+function setParam(id, raw) {
+  const slider = byId(id);
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return;
+  const v = clamp(Math.round(value), Number(slider.min), Number(slider.max));
+  slider.value = v;
+  byId(id + "num").value = v;
+  syncBossSelection();
+  render();
+}
+
+// If E no longer matches the selected boss, go back to "Custom". A may differ, since some bosses buff
+// their armor; render() flags that case next to the dropdown.
+function syncBossSelection() {
+  const sel = byId("boss");
+  if (sel.value === "") return;
+  const b = BOSSES[Number(sel.value)];
+  if (Number(byId("E").value) !== b.E) sel.value = "";
+}
+
+// Show the notes of the selected enemy or boss: one note as a sentence, several as a numbered list.
+function showBossNotes(boss) {
+  const box = byId("bossNote");
+  const notes = boss && boss.notes ? boss.notes : [];
+  box.textContent = "";
+  box.hidden = notes.length === 0;
+  if (notes.length === 1) {
+    box.textContent = notes[0];
+  } else if (notes.length > 1) {
+    const ol = document.createElement("ol");
+    for (const n of notes) {
+      const li = document.createElement("li");
+      li.textContent = n;
+      ol.appendChild(li);
+    }
+    box.appendChild(ol);
+  }
+}
+
+function buildBossMenu() {
+  const sel = byId("boss");
+  sel.add(new Option("Custom (use the sliders)", ""));
+  BOSSES.forEach((b, i) => sel.add(new Option(`${b.name} (E=${b.E}, A=${b.A})`, String(i))));
+}
+
+// Selecting a boss sets the E and A sliders.
+function applyBoss() {
+  const sel = byId("boss");
+  if (sel.value !== "") {
+    const b = BOSSES[Number(sel.value)];
+    for (const [id, v] of [["E", b.E], ["A", b.A]]) {
+      byId(id).value = v;
+      byId(id + "num").value = v;
+    }
+  }
+  render();
+}
+
+function buildSkillMenus() {
+  const di = byId("di");
+  const cf = byId("cf");
+  const ibd = byId("ibd");
+  for (let lvl = 0; lvl <= 15; lvl++) {
+    ibd.add(new Option(`Level ${lvl}: ${100 + IBD_BONUS[lvl]}%`, lvl));
+    di.add(new Option(`Level ${lvl}: ${100 + DI_BONUS[lvl]}%`, lvl));
+    cf.add(new Option(`Level ${lvl}: ${CF_FACTOR[lvl]}%`, lvl));
+  }
+}
+
+buildControls();
+buildSkillMenus();
+buildBossMenu();
+
+for (const c of CONTROLS) {
+  byId(c.id).addEventListener("input", e => setParam(c.id, e.target.value));
+  byId(c.id + "num").addEventListener("change", e => setParam(c.id, e.target.value));
+}
+
+byId("char").addEventListener("change", render);
+byId("boss").addEventListener("change", applyBoss);
+byId("di").addEventListener("change", render);
+byId("cf").addEventListener("change", render);
+byId("ibd").addEventListener("change", render);
+
+byId("reset").addEventListener("click", () => {
+  byId("char").value = DEFAULT_CHAR;
+  byId("boss").value = "";
+  byId("di").value = 0;
+  byId("cf").value = 0;
+  byId("ibd").value = 0;
+  for (const c of CONTROLS) {
+    byId(c.id).value = c.def;
+    byId(c.id + "num").value = c.def;
+  }
+  render();
+});
+
+window.addEventListener("resize", () => {
+  hideTooltip();
+  if (lastResult) drawChart(lastResult);
+});
+
+applyHash();
+render();
+</script>
+</body>
+</html>
