@@ -98,7 +98,7 @@
     padding: 9px 12px; border-radius: 7px; font-size: 13px; line-height: 1.5; box-shadow: 0 3px 12px rgba(0,0,0,.3); white-space: nowrap; }
 
 
-  .doc h2 { font-size: 1.25rem; margin: 0 0 8px; }
+  .doc h2 { font-size: 1.5rem; margin: 0 0 8px; }
   .doc h3 { font-size: 1.02rem; margin: 22px 0 6px; }
   .doc p, .doc li { color: var(--doc-text); font-size: .95rem; line-height: 1.65; max-width: 90ch; }
   .doc p { margin: 12px 0; }
@@ -169,9 +169,9 @@
   }
   .toc-shell > summary { cursor: pointer; font-weight: 700; color: var(--text); list-style-position: inside; }
   .toc-sidebar .toc { margin: 10px 0 0; }
-  .toc-sidebar .toc ol { padding-left: 20px; }
+  .toc-sidebar .toc ol { padding-left: 0; list-style: none; }
   .toc-sidebar .toc li { margin: 5px 0; font-size: .86rem; line-height: 1.4; }
-  .toc-sidebar .toc ol ol { padding-left: 17px; }
+  .toc-sidebar .toc ol ol { padding-left: 14px; }
   .toc-sidebar .toc a { color: var(--crit-text); text-decoration: none; }
   .toc-sidebar .toc a:hover { text-decoration: underline; }
 
@@ -255,9 +255,9 @@
 .pipeline li:before{grid-row:1 / span 2;align-self:center;text-align:center}
 .disabled-skill{opacity:.45}
 .disabled-skill select{cursor:not-allowed}
-.pipeline li:before{content:counter(stage);font-size:.75rem;font-weight:700;color:light-dark(#2563eb, #93c5fd)}
+.pipeline li:before{content:"1." counter(stage);font-size:.75rem;font-weight:700;color:light-dark(#2563eb, #93c5fd)}
 .pipeline li strong{font-size:.9rem;color:light-dark(#0f172a, #f1f5f9)}.pipeline li span{font-size:.78rem;line-height:1.35;color:light-dark(#334155, #cbd5e1);opacity:1}
-.doc a{color:inherit;text-decoration:underline}.doc h4{font-size:1rem;margin:1.2rem 0 .45rem}.doc h3{font-size:1.2rem;margin-top:2.5rem}
+.doc a{color:inherit;text-decoration:underline}.doc h4{font-size:1rem;margin:1.2rem 0 .45rem}.doc h3{font-size:1.2rem;margin-top:3rem}.doc h2:not(:first-child){margin-top:3.6rem}
 @media(max-width:680px){.latent-grid{grid-template-columns:1fr}}
 
   /* Mobile layout: constrain every section to the viewport without changing desktop. */
@@ -348,19 +348,19 @@
 <strong>Contents</strong>
 <ol>
 <li><a href="#motivation">Motivation</a></li>
-<li><a href="#model">How the model works</a>
+<li><a href="#model">1. How the model works</a>
 <ol>
-<li><a href="#step-1">Base damage endpoints</a></li>
-<li><a href="#step-2">Level-difference and armor factors</a></li>
-<li><a href="#step-3">Skill multipliers</a></li>
-<li><a href="#step-4">Critical-hit check</a></li>
-<li><a href="#step-5">Latent random roll</a></li>
-<li><a href="#step-6">Final damage from the roll</a></li>
+<li><a href="#step-1">1.1 Base damage endpoints</a></li>
+<li><a href="#step-2">1.2 Level-difference and armor factors</a></li>
+<li><a href="#step-3">1.3 Skill multipliers</a></li>
+<li><a href="#step-4">1.4 Critical-hit check</a></li>
+<li><a href="#step-5">1.5 Latent random roll</a></li>
+<li><a href="#step-6">1.6 Final damage from the roll</a></li>
 </ol></li>
-<li><a href="#compact">Compact model overview</a></li>
-<li><a href="#technical">Why the chart has pile-ups and gaps</a></li>
-<li><a href="#outlook">Outlook</a></li>
-<li><a href="#established">What is and is not established</a></li>
+<li><a href="#compact">2. Compact model overview</a></li>
+<li><a href="#technical">3. Why the chart has pile-ups and gaps</a></li>
+<li><a href="#outlook">4. Outlook</a></li>
+<li><a href="#established">5. What is and is not established</a></li>
 </ol>
 </nav>
 </details>
@@ -462,12 +462,12 @@
 </section>
 <section class="panel doc">
 
-<h2 id="model">How the model works</h2>
+<h2 id="model">1. How the model works</h2>
 <div class="caveat">
   <p><strong>Prototype status &amp; feedback:</strong> This model is still a prototype. It aims to predict player-character physical damage accurately, but it remains a mathematical reconstruction — not a claim about the game's actual implementation or source code, which remains publicly unknown. The model's reliability is dependent on the tested parameter ranges. Predictions outside those ranges should be treated as extrapolations, even when the underlying equations remain mathematically well-defined. If you observe damage values or miss rates that deviate noticeably from these predictions, feel free to <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">open an issue on the GitHub repository</a> with the combat stats. Deviations from the model could provide clues that lead to further insights and refinements.</p>
   <p>The following is an explanation of the model and its current mathematical formulation. Datasets and a full write-up of the detailed derivation of my model might follow in the future.</p>
 </div>
-<p>The model proceeds through six stages, branching at stage 4 between an immediate critical hit and the non-critical random roll.</p>
+<p>The model proceeds through six stages, branching at stage 1.4 between an immediate critical hit and the non-critical random roll.</p>
 <div class="pipeline" aria-label="Overview of the damage calculation stages"><ol>
 <li><strong>Compute base damage endpoints</strong><span>Derive <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> from character level <span class="latex-inline">\(L\)</span> and weapon damage <span class="latex-inline">\(W\)</span>.</span></li>
 <li><strong>Apply level-difference and armor factors</strong><span>Factor in multipliers from enemy level <span class="latex-inline">\(E\)</span> and enemy armor <span class="latex-inline">\(A\)</span>.</span></li>
@@ -477,7 +477,7 @@
 <li><strong>Compute final damage from the random roll</strong><span>A low roll <span class="latex-inline">\(r\)</span> is a miss (0 damage). Any other roll is converted into an integer damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</span></li>
 </ol></div>
 
-<h3 id="step-1">1. Construct the base damage endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span></h3>
+<h3 id="step-1">1.1 Construct the base damage endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span></h3>
 <p>Each character has a fixed level-scaling parameter <span class="latex-inline">\(a\)</span>. The character level <span class="latex-inline">\(L\)</span> determines the base minimum damage, while <span class="latex-inline">\(L\)</span> together with weapon damage <span class="latex-inline">\(W\)</span> determines the base maximum damage. Thus, <span class="latex-inline">\(W\)</span> enters only the computation of <span class="latex-inline">\(B_{\max}\)</span>, not <span class="latex-inline">\(B_{\min}\)</span>. These base endpoints are computed before enemy level, armor, or skills are applied. Being unarmed corresponds to weapon damage <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span>.</p>
 <div class="tablewrap">
   <table class="mini scale-table">
@@ -503,7 +503,7 @@
 </div>
 <div class="eq"><span class="latex-display">\[\begin{aligned}B_{\min}&amp;=\frac{a}{40}(L+4)\\[6pt]B_{\max}&amp;=3B_{\min}+\frac{W+2}{2}\end{aligned}\]</span></div>
 
-<h3 id="step-2">2. Apply the level-difference and armor factors to each <span class="latex-inline">\(B\)</span></h3>
+<h3 id="step-2">1.2 Apply the level-difference and armor factors to each <span class="latex-inline">\(B\)</span></h3>
 <p>The base endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> are multiplied by a level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> and an armor factor <span class="latex-inline">\(M_A\)</span>.</p> 
 <p>The level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> increases the base damage endpoints by 2% per level the player character is above the enemy level and decreases them by 7% per level the enemy is above the player character. This can be written as:</p>
 <div class="eq"><span class="latex-display">\[M_{L,E}=\begin{cases}1+\dfrac{2}{100}(L-E),&amp;L\geq E\\[8pt]1-\dfrac{7}{100}(E-L),&amp;L&lt;E\end{cases}\]</span></div>
@@ -516,13 +516,13 @@
 </div>
 <p>These factors <span class="latex-inline">\(M_{L,E}\)</span> and <span class="latex-inline">\(M_A\)</span> are multiplied to each base endpoint, <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span>. The resulting values, <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span>, are the rounded damage endpoints before any skill multipliers are applied in the next step:</p>
 <div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\]</span></div>
-<p>The bar marks <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span> as the <em>pre-skill</em> endpoints: they depend only on the level-difference and armor factors. Step 3 turns them into the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span> (without bar) by applying the skill multiplier and a second rounding step.</p>
+<p>The bar marks <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span> as the <em>pre-skill</em> endpoints: they depend only on the level-difference and armor factors. Section 1.3 turns them into the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span> (without bar) by applying the skill multiplier and a second rounding step.</p>
 <div class="caveat">
   <p><strong>Untested lower-floor edge case:</strong> The model applies a lower bound of 1 to each pre-skill damage endpoint whenever its raw value would round below 1. This can occur not only when <span class="latex-inline">\(M_{L,E}\)</span> is negative for <span class="latex-inline">\(E-L&gt;14\)</span>, but also with positive level and armor multipliers when the raw endpoint is below 0.5. The existence and exact behavior of this floor have not been verified in-game. Until tested, I use the following hypothetical clamp:</p>
   <div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\max\left(1,\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\max\left(1,\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\right)\]</span></div>
 </div>
 
-<h3 id="step-3">3. Apply the character's skill multipliers to each pre-skill endpoint</h3>
+<h3 id="step-3">1.3 Apply the character's skill multipliers to each pre-skill endpoint</h3>
 <p>Only Rohane and Talinia have skills that affect physical damage:</p>
 <div class="eq"><span class="latex-display">\[S_{\mathrm{skill}}=\begin{cases}S_{DI}\cdot S_{CF},&\text{Rohane},\\[3pt]S_{IBD},&\text{Talinia},\\[3pt]1,&\text{Mipsy or Velm}.\end{cases}\]</span></div>
 <p>Here, <span class="latex-inline">\(S_{DI}\)</span> and <span class="latex-inline">\(S_{CF}\)</span> are the percentage multipliers for Rohane's Damage Increase and Combat Focus skills; <span class="latex-inline">\(S_{IBD}\)</span> is Talinia's Increased Bow Damage multiplier. Talinia's Multiple Targets (MT) does not alter damage; increasing its level only changes how many targets are hit and how quickly the skill comes off cooldown. Each target of Talinia's MT skill is rolled individually from the damage distribution shown above, so the MT level does not change the chart. The relevant physical-skill multipliers are:</p>
@@ -536,13 +536,13 @@
 <div class="eq"><span class="latex-display">\[\begin{aligned}D_{\min}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\min})\\[6pt]D_{\max}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\max})\end{aligned}\]</span></div>
 <p>For characters without damage skills (Mipsy, Velm) and for skills at level 0, <span class="latex-inline">\(D_{\min}=\bar{D}_{\min}\)</span> and <span class="latex-inline">\(D_{\max}=\bar{D}_{\max}\)</span>. Everything after this step (critical damage, the latent roll and the quantizer) works with the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</p>
 
-<h3 id="step-4">4. Resolve the critical-hit check</h3>
+<h3 id="step-4">1.4 Resolve the critical-hit check</h3>
 <p>Rohane is the only playable character that can critically strike and his critical multiplier is 4/3. Critical damage is fully deterministic and computed as:</p>
 <div class="eq"><span class="latex-display">\[D_{crit}=\operatorname{round}\!\left(\frac{4}{3}D_{\max}\right)\]</span></div>
 <p>Critical-hit checks occur before the random damage roll, and a critical hit can never miss. Consequently, increasing critical-hit chance also reduces the overall miss chance. The critical-hit chance granted by Rohane's Critical Attacks (CA) skill has not yet been measured accurately. Establishing each level's crit chance confidently to within 1 percentage point would require a very large amount of data. However, rough estimates from gathering sparse data manually for each skill level might follow in the future.</p>
 <p>Instead, the visualizer provides a slider to adjust critical-hit chance freely. As a rough guide, CA level 1 gives about 3% critical-hit chance, level 5 about 8–9%, and level 15 about 45–50%. These estimates suggest that higher CA levels provide substantially larger gains in critical-hit chance per skill point, and therefore a greater increase in average damage, than lower levels.</p>
 
-<h3 id="step-5">5. Perform the latent random roll</h3>
+<h3 id="step-5">1.5 Perform the latent random roll</h3>
 <p>If the attack is not a critical hit, the game needs a mechanism for selecting a random damage value inclusively between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>. To represent this process, the model draws a latent roll <span class="latex-inline">\(r\)</span> from a random variable <span class="latex-inline">\(R\)</span>. A miss threshold and a quantizer then convert <span class="latex-inline">\(r\)</span> into either an integer damage value in <span class="latex-inline">\([D_{\min},D_{\max}]\)</span> or a miss (0 damage). Their definitions are given in the next section. For physical damage, <span class="latex-inline">\(R\)</span> appears to be fixed and does not seem to depend on character or stats such as <span class="latex-inline">\(L\)</span>, <span class="latex-inline">\(E\)</span>, <span class="latex-inline">\(W\)</span>, or <span class="latex-inline">\(A\)</span>.</p>
 <p>The <span class="latex-inline">\(R\)</span> used here is a fitted approximation, not a reconstruction of the game's code. It is a flexible, multi-parameter fit (a shifted max-of-<span class="latex-inline">\(N\)</span> roll plus a bonus roll). On grounds of parsimony, I doubt that the game's true random variable has this exact form. Nevertheless, the fit matches the observed data comfortably to within the level of statistical noise at sample sizes that are feasible to collect manually, making it an accurate working approximation for predictions. If a more parsimonious and conceptually sound <span class="latex-inline">\(R\)</span> is found, I will update the model accordingly.</p>
 <p>The fitted model for <span class="latex-inline">\(R\)</span> is specified as follows:</p>
@@ -553,7 +553,7 @@
 </div>
 <div class="eq latent-result"><span class="latex-display">\[R=\max(X_1,\ldots,X_N)+Y\]</span></div>
 
-<h3 id="step-6">6. Compute final damage from the random roll</h3>
+<h3 id="step-6">1.6 Compute final damage from the random roll</h3>
 <p>The realized latent roll <span class="latex-inline">\(r\)</span> from the previous step needs to be mapped to either a miss (<span class="latex-inline">\(0\)</span> damage) or a damage value in <span class="latex-inline">\([D_{\min}, D_{\max}]\)</span>. To achieve this, <span class="latex-inline">\(r\)</span> is compared with the miss threshold <span class="latex-inline">\(c\)</span>. The threshold depends on the signed level difference <span class="latex-inline">\(\Delta_L=L-E\)</span> and is given by:</p>
 <div class="eq"><span class="latex-display">\[c=\min\!\left(31,\max\!\left(0,41-5\Delta_L\right)\right)\]</span></div>
 <div class="caveat">
@@ -576,7 +576,7 @@
 <p>The quantizer and upper clamp map every hit roll to an integer damage value in the interval <span class="latex-inline">\([D_{\min},D_{\max}]\)</span>. For a positive-width damage interval, <span class="latex-inline">\(\Delta_D\geq1\)</span>, the clamp creates a terminal pile-up: every shifted roll <span class="latex-inline">\(t\geq T_c+1\)</span> reaches the maximum endpoint. Since <span class="latex-inline">\(t=r-c\)</span> and <span class="latex-inline">\(T_c=80-c\)</span>, this is equivalent to <span class="latex-inline">\(r\geq81\)</span>. Therefore, within the non-critical branch, the probability mass at maximum damage is <span class="latex-inline">\(P(R\geq81)\)</span> and independent of the damage-interval width <span class="latex-inline">\(\Delta_D\)</span> (for <span class="latex-inline">\(\Delta_D&gt;1\)</span>) as well as the threshold <span class="latex-inline">\(c\)</span>. Critical strike chance <span class="latex-inline">\(p_c\)</span> does affect the terminal probability <span class="latex-inline">\(P(D=D_{\max})\)</span>, however, because the critical-strike check is resolved before the non-critical damage roll:</p>
 <div class="eq"><span class="latex-display">\[P(D=D_{\max})=(1-p_c)\cdot P(R\geq81),\qquad \Delta_D\geq1\]</span></div>
 
-<h3 id="compact">Compact model overview</h3>
+<h2 id="compact">2. Compact model overview</h2>
 <p>In a concise fashion, the model can be stated as:</p>
 <ol class="compact">
 <li><strong>Base damage endpoints:</strong>
@@ -593,10 +593,10 @@
 Exact model mechanics and symbols are defined in their corresponding sections above.</li>
 </ol>
 
-<h3 id="technical">Why the chart has pile-ups and gaps (technical explanation)</h3>
+<h2 id="technical">3. Why the chart has pile-ups and gaps (technical explanation)</h2>
 <p>In short, the game maps a fixed number of discrete latent rolls onto an integer damage range of varying width, so some damage values inevitably receive more roll outcomes than others (or none at all). The full mathematical explanation follows.</p>
 <p>For some configurations the PMF shows pile-ups (some damage values are much more likely than their neighbors) and gaps (damage
-       values with probability exactly zero). Both come from the quantizer in step 6. A hit with latent value <span class="latex-inline">\(t\)</span> is sent to the
+       values with probability exactly zero). Both come from the quantizer in Section 1.6. A hit with latent value <span class="latex-inline">\(t\)</span> is sent to the
        damage index <span class="latex-inline">\(k(t)=\operatorname{int}\left(\frac{\Delta_D t-1}{T_c}\right)\)</span>, which is an integer-valued linear quantizer of <span class="latex-inline">\(t\)</span> with rational slope <span class="latex-inline">\(\alpha=\Delta_D/T_c\)</span>. This creates a periodic, rational analogue of a Beatty sequence: a classical Beatty sequence <span class="latex-inline">\(\lfloor n\alpha\rfloor\)</span> takes the integer part of multiples of an irrational slope <span class="latex-inline">\(\alpha\)</span>, whereas here the slope is rational, so the pattern of steps repeats exactly instead of never repeating.</p>
 <p>Now, let <span class="latex-inline">\({\tau }_{k}\)</span> be the first value of <span class="latex-inline">\(t\)</span> that lands in bin <span class="latex-inline">\(k\)</span>:</p>
 <div class="eq"><span class="latex-display">\[\tau_k = \left\lceil\frac{kT_c+1}{\Delta_D}\right\rceil\]</span></div>
@@ -630,7 +630,7 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <p>Conveniently, a line spectrum can be fitted from sparse data: each observed damage value shows that the corresponding bin is reachable, and a bin that never appears while its direct neighbors are well-filled provides strong evidence for a gap. Because the bin pattern is balanced in the Sturmian sense, its balance property keeps reachable and unreachable bins evenly spread rather than leaving wide empty regions, so an isolated zero-hit bin next to relatively well-sampled neighbors is unlikely to be mere sampling noise. Moreover, every observed set of filled bins eliminates many candidate periods at once by ruling out those periods that would place a gap inside the filled set.</p>
 <p>Initial hypotheses about the exact period began to emerge quickly, which made confirming the gaps even easier, since only certain bins became gap candidates. This periodic structure made a sparse-data spectral analysis of gaps possible, and
        it played a central role in strategically reverse engineering the quantizer.</p>
-<h3 id="outlook">Outlook</h3>
+<h2 id="outlook">4. Outlook</h2>
 <p>I hope the community will put the model to the test. If its predictions hold up, the model could also provide a foundation for investigating other damage mechanics in the game:</p>
 <ol>
 <li><strong>Enemy physical damage:</strong> A natural next step is to determine how enemies calculate physical damage. One promising starting point is to study enemies that can critically strike a player character with zero armor. Their critical-strike multiplier should not be assumed to be 4/3. Enemies may instead fall into classes with distinct base-damage level scalings, perhaps analogous to the player-character classes. Their damage messages — for example, &ldquo;claws&rdquo;, &ldquo;strikes&rdquo; or &ldquo;crushes&rdquo; — may help identify such classes. Once the enemy damage calculation is better understood, the high-armor edge case could be investigated by buffing Rohane&rsquo;s armor beyond <span class="latex-inline">\(A=100\)</span>.</li>
@@ -644,7 +644,7 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <li><strong>Empirically fitted:</strong> the latent random variable <span class="latex-inline">\(R\)</span>.</li>
 <li><strong>Hypothesized:</strong> the precise internal implementation and untested edge cases.</li>
 </ul>
-<p><strong>What is and is not established</strong></p>
+<p><strong>5. What is and is not established</strong></p>
 <ul>
 <li><strong>Character damage endpoints &mdash; very strongly supported.</strong><br>I have not yet found a combat situation in which the predicted damage endpoints differ from observation.</li>
 <li><strong>Level-difference factor &mdash; very strongly supported.</strong><br>The level-difference formula is strongly supported, but the lower-floor behavior remains untested. The model applies the floor whenever either raw pre-skill endpoint would round below 1; this can occur even when <span class="latex-inline">\(E-L\leq14\)</span>, not only when <span class="latex-inline">\(E-L&gt;14\)</span>.</li>
@@ -1130,11 +1130,15 @@ function render() {
 
   const r = computePMF(p);
   const pct = x => `${fmt(100 * x, 2)}%`;
+  const missPct = x => {
+    const v = 100 * x, oneDecimal = v.toFixed(1);
+    return (oneDecimal === "0.0" && v > 0 ? v.toLocaleString("en-US", { maximumSignificantDigits: 2 }) : oneDecimal) + "%";
+  };
 
   byId("mleOut").textContent = `${fmt(100 * r.mleFactor, 2)}%`;
   byId("kOut").textContent = `${fmt(100 * r.armorMultiplier, 2)}%`;
   byId("aeffOut").textContent = `Effective armor: ${fmt(r.Aeff, 1)}`;
-  byId("missOut").textContent = pct(r.miss);
+  byId("missOut").textContent = missPct(r.miss);
   byId("rangeOut").textContent = `${r.Dmin} to ${r.Dmax}`;
   byId("critOut").textContent = isRohane ? pct(r.pc) : "Rohane only";
   byId("crit-control").querySelector(".limits").textContent =
@@ -1285,32 +1289,32 @@ byId("fsExit").addEventListener("click", () => { if (document.fullscreenElement)
 /* ===== EQUATION NUMBERING ===== */
 function numberEquations() {
   const docs = [...document.querySelectorAll(".doc")];
-  const headings = docs.flatMap(doc => [...doc.querySelectorAll("h3")]);
+  const headings = docs.flatMap(doc => [...doc.querySelectorAll("h2, h3")]);
   const items = docs.flatMap(doc => [...doc.querySelectorAll(".eq, .latent-card")]);
-  let headingIndex = -1;
+  let headingLabel = null;
   let equationCount = 0;
 
-  // Process headings and equation blocks in document order. The section number
-  // follows the numbered model steps (1–6); later overview sections continue
-  // with their own heading sequence.
+  // Process headings and equation blocks in document order. Equations are
+  // numbered "<section number>.<n>", e.g. (1.3.2) in section 1.3 and (2.1) in section 2.
   const ordered = [...headings.map(node => ({ node, type: "heading" })),
                    ...items.map(node => ({ node, type: "equation" }))]
     .sort((a, b) => a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
   for (const entry of ordered) {
     if (entry.type === "heading") {
-      headingIndex++;
+      const m = /^\s*(\d+(?:\.\d+)*)\.?\s/.exec(entry.node.textContent);
+      headingLabel = m ? m[1] : null;
       equationCount = 0;
       continue;
     }
     const item = entry.node;
     const old = item.querySelector(":scope > .eq-number");
     if (old) old.remove();
-    if (headingIndex < 0) continue;
+    if (!headingLabel) continue;
     equationCount++;
     const tag = document.createElement("span");
     tag.className = "eq-number";
-    tag.textContent = `(${headingIndex + 1}.${equationCount})`;
+    tag.textContent = `(${headingLabel}.${equationCount})`;
     item.appendChild(tag);
   }
 }
