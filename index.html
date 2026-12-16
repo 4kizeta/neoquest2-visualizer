@@ -557,7 +557,7 @@
 <p>The realized latent roll <span class="latex-inline">\(r\)</span> from the previous step needs to be mapped to either a miss (<span class="latex-inline">\(0\)</span> damage) or a damage value in <span class="latex-inline">\([D_{\min}, D_{\max}]\)</span>. To achieve this, <span class="latex-inline">\(r\)</span> is compared with the miss threshold <span class="latex-inline">\(c\)</span>. The threshold depends on the signed level difference <span class="latex-inline">\(\Delta_L=L-E\)</span> and is given by:</p>
 <div class="eq"><span class="latex-display">\[c=\min\!\left(31,\max\!\left(0,41-5\Delta_L\right)\right)\]</span></div>
 <div class="caveat">
-  <p><strong>Limited testing of the miss threshold:</strong> The miss chance was only tested with sparse data, and the region <span class="latex-inline">\(L&lt;E+3\)</span> (where the upper clamp <span class="latex-inline">\(c=31\)</span> applies) needs further testing. Nevertheless, the current clamps in the threshold formula match my observations well.</p>
+  <p><strong>Limited testing of the miss threshold:</strong> The miss chance was only tested with sparse data, and the region <span class="latex-inline">\(L&lt;E-3\)</span> (where the upper clamp <span class="latex-inline">\(c=31\)</span> applies) needs further testing. Nevertheless, the current clamps in the threshold formula match my observations well.</p>
 </div>
 <p>Two cases can emerge depending on the roll <span class="latex-inline">\(r\)</span>:</p>
 <div class="case">
