@@ -593,7 +593,7 @@
 <details class="caveat">
   <summary>Limited testing of the miss threshold</summary>
   <p>The miss chance was only tested with sparse data, and the region <span class="latex-inline">\(L &lt; E + 3\)</span> (where the upper clamp <span class="latex-inline">\(c = 31\)</span> applies) needs further testing. Nevertheless, the current clamps in the threshold formula match my observations.</p>
-  <p>It is still possible that the actual code uses a separate Bernoulli event check to determine a missed hit. However, the spectral analysis of PMF gaps (explained later) strongly favors the existence of a threshold-shifted quantizer width <span class="latex-inline">\(T_c=80-c\)</span> and a low-data left-tail CDF comparison of <span class="latex-inline">\(R\)</span> to the miss chance makes this miss-model at least mathematically supported and conceptually plausible.</p> 
+  <p>It is still possible that the actual code uses a separate Bernoulli event check to determine a missed hit. However, the spectral analysis of PMF gaps (explained later) strongly favors the existence of a threshold-shifted quantizer width <span class="latex-inline">\(T_c=80-c\)</span>. Additionally, a low-data left-tail CDF comparison of <span class="latex-inline">\(R\)</span> to the miss chance makes this miss-model at least mathematically supported and conceptually plausible.</p> 
 </details>
 <p>Two cases can emerge depending on the roll <span class="latex-inline">\(r\)</span>:</p>
 <div class="case">
