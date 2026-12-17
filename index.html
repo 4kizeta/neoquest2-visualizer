@@ -107,6 +107,27 @@
   .doc code { background: var(--code-bg); border-radius: 5px; padding: 2px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: .88rem; color: var(--code-text); white-space: nowrap; }
   .doc .caveat { background: var(--caveat-bg); border: 1px solid var(--caveat-border); border-radius: 8px; padding: 10px 14px; margin-top: 18px; }
+  .doc details.caveat > summary { cursor: pointer; font-weight: 700; color: var(--text); }
+  .doc details.caveat > summary:hover { color: var(--crit-text); }
+  .doc details.caveat[open] > summary { margin-bottom: 6px; }
+
+  /* "(click to unfold)" hint at the right edge of the summary */
+  .doc details.caveat > summary::after {
+    content: "(click to unfold)";
+    float: right;
+    margin-left: 12px;
+    font-weight: 400;
+    font-size: .85em;
+    color: var(--muted);
+    user-select: none;
+  }
+  .doc details.caveat[open] > summary::after { content: "(click to fold)"; }
+
+  /* touch screens: "tap" instead of "click" */
+  @media (hover: none) {
+    .doc details.caveat > summary::after { content: "(tap to unfold)"; }
+    .doc details.caveat[open] > summary::after { content: "(tap to fold)"; }
+  }
 
   .skillnote ol { margin: 0; padding-left: 22px; }
   .doc math { font-size: 1.08em; color: var(--text); }
@@ -451,34 +472,38 @@
 <section class="panel doc">
 
 <h2 id="motivation">Motivation</h2>
-<p>Neoquest 2 is a browser game hosted by Neopets and was released in January 2004. Because the server-side logic behind the game is not publicly available, most resources about the game's mechanics remain relatively surface-level. In 2023, Ian Convy mathematically reverse-engineered many of the game's broad mechanics (<a href="https://ianconvy.github.io/projects/other/neoquest/neoquest.html#overview" target="_blank" rel="noopener">Convy's project</a>). Yet, to my knowledge, an accurate model of damage mechanics has remained elusive for more than two decades.</p>
-<p>After rediscovering the game in 2026, I became interested in identifying deterministic relationships within its combat system that could reveal the underlying physical-damage calculation from sparse observations. Two discoveries proved particularly useful:</p>
+<p>Neoquest 2 is a browser game hosted by Neopets, released in January 2004. Its server-side logic has never been made public, so most resources about the game's mechanics stay fairly surface-level in terms of actual numbers. In 2023, Ian Convy reverse-engineered many of the game's broad mechanics mathematically (<a href="https://ianconvy.github.io/projects/other/neoquest/neoquest.html#overview" target="_blank" rel="noopener">Convy's project</a>), which provided a great foundation to further research. To my knowledge, though, an accurate model of how damage is calculated has remained elusive for more than two decades.</p>
+<p>After rediscovering the game in 2026, I became curious whether its combat system contained fully deterministic relationships and patterns that could reveal how physical damage is calculated even from a small number of observations. Two discoveries turned out to be especially useful:</p>
 <ol>
-  <li>Rohane's critical-strike damage is deterministically linked to maximum non-critical damage.</li>
-  <li>Certain combinations of combat stats produce exact, periodically structured gaps in the set of possible damage values.</li>
+  <li>Rohane's critical-strike damage is tied exactly to his maximum non-critical damage (it is 4/3 of it, rounded), so a single observed critical hit reveals that maximum.</li>
+  <li>For certain high-damage situations, some damage values can never occur. These gaps are exact and follow a repeating pattern.</li>
 </ol>
-<p>Together, these observations made it possible to investigate both the damage endpoints and the hidden damage quantizer, which led me to build this predictive model of physical damage.</p>
-<p>I hope the following findings will help players get a deeper understanding of the physical damage side of combat mechanics and maybe even prove useful for refining strategies in the speedrunning community.</p>
+<p>The first clue assists in pinning down the damage endpoints, which are the smallest and largest damage a normal hit can deal. The second helps show how the game picks a value in between: it appears to turn a hidden random number into a damage value through a fixed mapping, which I call the quantizer. Putting the two together led to the predictive model of physical damage on this page.</p>
+<p>I hope these findings help players understand the physical-damage side of combat better, and perhaps even prove useful for refining strategies in the speedrunning community. The chart above lets you try the model out yourself.</p>
 </section>
 <section class="panel doc">
 
 <h2 id="model">1. How the model works</h2>
-<div class="caveat">
-  <p><strong>Prototype status &amp; feedback:</strong> This model is still a prototype. It aims to predict player-character physical damage accurately, but it remains a mathematical reconstruction — not a claim about the game's actual implementation or source code, which remains publicly unknown. The model's reliability is dependent on the tested parameter ranges. Predictions outside those ranges should be treated as extrapolations, even when the underlying equations remain mathematically well-defined. If you observe damage values or miss rates that deviate noticeably from these predictions, feel free to <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">open an issue on the GitHub repository</a> with the combat stats. Deviations from the model could provide clues that lead to further insights and refinements.</p>
-  <p>The following is an explanation of the model and its current mathematical formulation. Datasets and a full write-up of the detailed derivation of my model might follow in the future.</p>
-</div>
-<p>The model proceeds through six stages, branching at stage 1.4 between an immediate critical hit and the non-critical random roll.</p>
+<details class="caveat">
+  <summary>Prototype status &amp; feedback</summary>
+  <p>This model is still a prototype. It aims to predict the physical damage of player characters accurately, but it is a mathematical reconstruction and not a claim about how the game is actually implemented. The game's source code is not publicly known. How reliable the predictions are depends on the parameter ranges I have tested. Outside those ranges, treat predictions as extrapolations, even though the equations themselves remain well-defined. If you observe damage values or miss rates that deviate from the predictions, please feel free to <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">open an issue on the GitHub repository</a> with your combat stats. Any deviations from the model can point to further insights and refinements.</p>
+  <p>What follows explains the model and its current mathematical formulation. Datasets and a full write-up of the derivation might follow in the future.</p>
+</details>
+<p>The model works in six stages. Stages 1 to 3 determine the damage range: the smallest and largest damage a normal hit can deal, written <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>. Stage 4 checks for a critical hit, which branches off from the rest: if a critical hit occurs, the critical damage is fixed and the remaining stages are skipped. Otherwise, stages 5 and 6 draw a hidden random number and turn it into either a miss (0 damage) or a damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</p>
 <div class="pipeline" aria-label="Overview of the damage calculation stages"><ol>
-<li><strong>Compute base damage endpoints</strong><span>Derive <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> from character level <span class="latex-inline">\(L\)</span> and weapon damage <span class="latex-inline">\(W\)</span>.</span></li>
-<li><strong>Apply level-difference and armor factors</strong><span>Factor in multipliers from enemy level <span class="latex-inline">\(E\)</span> and enemy armor <span class="latex-inline">\(A\)</span>.</span></li>
-<li><strong>Apply skill multipliers</strong><span>Factor in multipliers obtained from skills.</span></li>
-<li><strong>Resolve critical-hit branch</strong><span>If a critical hit triggers, bypass the next steps and output critical damage directly.</span></li>
-<li><strong>Draw the latent random roll</strong><span>On a non-critical attack, a random number <span class="latex-inline">\(r\)</span> is drawn (&ldquo;latent roll&rdquo;). It appears not to depend on any stats.</span></li>
-<li><strong>Compute final damage from the random roll</strong><span>A low roll <span class="latex-inline">\(r\)</span> is a miss (0 damage). Any other roll is converted into an integer damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</span></li>
+<li><strong>Compute base damage endpoints</strong><span>Derive <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> from the character level <span class="latex-inline">\(L\)</span> and weapon damage <span class="latex-inline">\(W\)</span>. These are the smallest and largest damage before any modifiers.</span></li>
+<li><strong>Apply level-difference and armor factors</strong><span>Scale both endpoints <span class="latex-inline">\(B\)</span> by multipliers that depend on the enemy level <span class="latex-inline">\(E\)</span> and the enemy armor <span class="latex-inline">\(A\)</span>.</span></li>
+<li><strong>Apply skill multipliers</strong><span>Scale them again by the multipliers from the character's skills. The results are the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</span></li>
+<li><strong>Resolve the critical-hit check</strong><span>For Rohane, a critical hit deals a fixed damage of <span class="latex-inline">\(4/3\cdot D_{\max}\)</span> (rounded), and the remaining stages are skipped.</span></li>
+<li><strong>Draw the latent random roll</strong><span>On a non-critical attack, a hidden random number <span class="latex-inline">\(r\)</span> is drawn (the &ldquo;latent roll&rdquo;). It appears not to depend on any stats.</span></li>
+<li><strong>Compute final damage from the roll</strong><span>A low roll <span class="latex-inline">\(r\)</span> is a miss (0 damage). Any other roll is converted by the quantizer into an integer damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</span></li>
 </ol></div>
 
+
 <h3 id="step-1">1.1 Construct the base damage endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span></h3>
-<p>Each character has a fixed level-scaling parameter <span class="latex-inline">\(a\)</span>. The character level <span class="latex-inline">\(L\)</span> determines the base minimum damage, while <span class="latex-inline">\(L\)</span> together with weapon damage <span class="latex-inline">\(W\)</span> determines the base maximum damage. Thus, <span class="latex-inline">\(W\)</span> enters only the computation of <span class="latex-inline">\(B_{\max}\)</span>, not <span class="latex-inline">\(B_{\min}\)</span>. These base endpoints are computed before enemy level, armor, or skills are applied. Being unarmed corresponds to weapon damage <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span>.</p>
+<p>This stage turns the character's level and weapon into the base damage range: the smallest and largest damage before enemy level, armor or skills come into play. Each character has a fixed level-scaling parameter <span class="latex-inline">\(a\)</span>, which controls how quickly damage grows by simply leveling up.</p>
+<p>The base minimum damage <span class="latex-inline">\(B_{\min}\)</span> depends only on the character level <span class="latex-inline">\(L\)</span> (and on <span class="latex-inline">\(a\)</span>). The base maximum damage <span class="latex-inline">\(B_{\max}\)</span> depends on <span class="latex-inline">\(L\)</span> and on the weapon damage <span class="latex-inline">\(W\)</span>: it is three times <span class="latex-inline">\(B_{\min}\)</span> plus a bonus from the weapon. So <span class="latex-inline">\(W\)</span> enters only <span class="latex-inline">\(B_{\max}\)</span>, never <span class="latex-inline">\(B_{\min}\)</span>. A stronger weapon raises the top of the damage range but not the bottom. Being unarmed corresponds to weapon damage <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span>.</p>
+<p>The level-scaling parameter <span class="latex-inline">\(a\)</span> takes a different value for each of the four playable characters:</p>
 <div class="tablewrap">
   <table class="mini scale-table">
     <thead>
@@ -501,81 +526,94 @@
     </tbody>
   </table>
 </div>
+<p>Together with the character level <span class="latex-inline">\(L\)</span> and the weapon damage <span class="latex-inline">\(W\)</span>, <span class="latex-inline">\(a\)</span> determines the base endpoints as follows:</p>
 <div class="eq"><span class="latex-display">\[\begin{aligned}B_{\min}&amp;=\frac{a}{40}(L+4)\\[6pt]B_{\max}&amp;=3B_{\min}+\frac{W+2}{2}\end{aligned}\]</span></div>
+<p>In words: every level adds <span class="latex-inline">\(a/40\)</span> to <span class="latex-inline">\(B_{\min}\)</span>, and every point of weapon damage adds 0.5 to <span class="latex-inline">\(B_{\max}\)</span>.</p>
 
-<h3 id="step-2">1.2 Apply the level-difference and armor factors to each <span class="latex-inline">\(B\)</span></h3>
-<p>The base endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> are multiplied by a level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> and an armor factor <span class="latex-inline">\(M_A\)</span>.</p> 
-<p>The level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> increases the base damage endpoints by 2% per level the player character is above the enemy level and decreases them by 7% per level the enemy is above the player character. This can be written as:</p>
+<h3 id="step-2">1.2 Apply the level-difference and armor factors</h3>
+<p>This stage adjusts the base endpoints to the enemy being attacked. Both <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> are multiplied by two factors: a level-difference factor <span class="latex-inline">\(M_{L,E}\)</span>, which compares the character level <span class="latex-inline">\(L\)</span> with the enemy level <span class="latex-inline">\(E\)</span>, and an armor factor <span class="latex-inline">\(M_A\)</span>, which depends on the enemy armor <span class="latex-inline">\(A\)</span>.</p>
+<p>The level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> increases the endpoints by 2% for every level the character is above the enemy, and decreases them by 7% for every level the enemy is above the character. At equal levels the factor is exactly 1. Being outleveled therefore hurts much more than being overleveled helps. Written out:</p>
 <div class="eq"><span class="latex-display">\[M_{L,E}=\begin{cases}1+\dfrac{2}{100}(L-E),&amp;L\geq E\\[8pt]1-\dfrac{7}{100}(E-L),&amp;L&lt;E\end{cases}\]</span></div>
-<p>The armor factor <span class="latex-inline">\(M_A\)</span> resembles a physical damage reduction of 0.5% per point of enemy armor <span class="latex-inline">\(A\)</span>, such that <span class="latex-inline">\(A=100\)</span> halves the base damage endpoints:</p>
+<p>The armor factor <span class="latex-inline">\(M_A\)</span> works like a physical damage reduction of 0.5% per point of enemy armor <span class="latex-inline">\(A\)</span>, so <span class="latex-inline">\(A=100\)</span> halves the endpoints:</p>
 <div class="eq"><span class="latex-display">\[M_A=1-\frac{A}{200}\]</span></div>
-<p>It is important to note that all common non-boss enemies I tested have exactly zero armor. The only exceptions I found with <span class="latex-inline">\(A&gt;0\)</span> are Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>). Not all enemies were tested for armor though, so there might be more. </p>
-<div class="caveat">
-  <p><strong>Special case A &gt; 100:</strong> It seems that every point of enemy armor beyond 100 carries only half of that effect. This was measured in the fight against King Terask (2), who has armor <span class="latex-inline">\(A=100\)</span> and can cast a buff increasing his armor by 30. This should result in <span class="latex-inline">\(A=130\)</span>. However, critical-damage analysis shows an effective armor of <span class="latex-inline">\(A_{\mathrm{eff}}=115\)</span>. Other enemies show a simple additive effect of armor buffs, although all tested ones remain at a total armor value of <span class="latex-inline">\(A\leq 100\)</span>. If the Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>) can receive an armor buff, it would represent another valuable measurement.</p>
-  <p>This gives reason to write the armor factor for enemies <span class="latex-inline">\(M_A\)</span> hypothetically as:</p>
+<p>Most enemies have no armor at all: all common non-boss enemies I tested have exactly zero armor, so <span class="latex-inline">\(M_A=1\)</span> for them. The only exceptions I found with <span class="latex-inline">\(A&gt;0\)</span> are Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>). Not all enemies were tested for armor, though, so there may be more.</p>
+<details class="caveat">
+  <summary>Special case <span class="latex-inline">\(A&gt;100\)</span>: armor beyond 100</summary>
+  <p>Armor beyond 100 appears to count only half. This was measured in the fight against King Terask (2), who has armor <span class="latex-inline">\(A=100\)</span> and can cast a buff that increases his armor by 30. That should give <span class="latex-inline">\(A=130\)</span>, but critical-damage analysis shows an effective armor of <span class="latex-inline">\(A_{\mathrm{eff}}=115\)</span>, which is exactly <span class="latex-inline">\(100+30/2\)</span>. Other enemies show a simple additive effect of armor buffs, but all of those stay at a total armor of <span class="latex-inline">\(A\leq 100\)</span>, so they say nothing about the region above 100. If the Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>) can receive an armor buff, it would be another valuable measurement. As a hypothesis, I therefore write the armor factor as:</p>
   <div class="eq"><span class="latex-display">\[M_A=1-\frac{\min(A,100)+\frac{1}{2}\max(A-100,0)}{200}\]</span></div>
-</div>
-<p>These factors <span class="latex-inline">\(M_{L,E}\)</span> and <span class="latex-inline">\(M_A\)</span> are multiplied to each base endpoint, <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span>. The resulting values, <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span>, are the rounded damage endpoints before any skill multipliers are applied in the next step:</p>
+</details>
+<p>Both factors are multiplied onto each base endpoint, and the result is rounded to the nearest integer. These rounded values are the pre-skill endpoints <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span>, so called because the skill multipliers of the next stage have not been applied yet:</p>
 <div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\]</span></div>
-<p>The bar marks <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span> as the <em>pre-skill</em> endpoints: they depend only on the level-difference and armor factors. Section 1.3 turns them into the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span> (without bar) by applying the skill multiplier and a second rounding step.</p>
-<div class="caveat">
-  <p><strong>Untested lower-floor edge case:</strong> The model applies a lower bound of 1 to each pre-skill damage endpoint whenever its raw value would round below 1. This can occur not only when <span class="latex-inline">\(M_{L,E}\)</span> is negative for <span class="latex-inline">\(E-L&gt;14\)</span>, but also with positive level and armor multipliers when the raw endpoint is below 0.5. The existence and exact behavior of this floor have not been verified in-game. In order to determine whether the floor exists and where it really acts, it would be extremely useful to have Talinia with IBD <span class="latex-inline">\(=15\)</span> attack an enemy 15 levels higher than her and note the resulting damage values if she hits. Until tested, I use the following hypothetical clamp:</p>
+<p>The bar above <span class="latex-inline">\(\bar{D}\)</span> marks them as pre-skill endpoints: they include the effects of level difference and armor, but not of skills. Section 1.3 turns them into the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span> (without bar) by applying the skill multiplier and a second rounding step.</p>
+<details class="caveat">
+  <summary>Untested lower-floor edge case: lower bound of 1 on the endpoints</summary>
+  <p>In some situations the raw endpoint becomes very small or even negative. The model therefore applies a lower bound of 1 to each pre-skill endpoint whenever its raw value would round below 1. This happens when <span class="latex-inline">\(M_{L,E}\)</span> is negative, which is the case for <span class="latex-inline">\(E-L&gt;14\)</span>, but also with positive multipliers when the raw endpoint is below 0.5, for example at low character levels against a high-armor enemy. Whether this floor exists, and where exactly it acts, has not been verified in-game. To find out, it would be extremely useful to have Talinia with IBD <span class="latex-inline">\(=15\)</span> attack an enemy 15 levels higher than her and note the resulting damage values if she hits. Her IBD multiplier of 175% is applied after the floor, so the damage she deals would reveal what the floor does. Until tested, I use the following hypothetical clamp:</p>
   <div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\max\left(1,\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\max\left(1,\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\right)\]</span></div>
-</div>
+</details>
 
-<h3 id="step-3">1.3 Apply the character's skill multipliers to each pre-skill endpoint</h3>
-<p>Only Rohane and Talinia have skills that affect physical damage:</p>
+<h3 id="step-3">1.3 Apply the character's skill multipliers</h3>
+<p>This stage applies the character's skills to the pre-skill endpoints <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span> from Section 1.2. Only Rohane and Talinia have skills that affect physical damage, so the total skill multiplier <span class="latex-inline">\(S_{\mathrm{skill}}\)</span> is:</p>
 <div class="eq"><span class="latex-display">\[S_{\mathrm{skill}}=\begin{cases}S_{DI}\cdot S_{CF},&\text{Rohane},\\[3pt]S_{IBD},&\text{Talinia},\\[3pt]1,&\text{Mipsy or Velm}.\end{cases}\]</span></div>
-<p>Here, <span class="latex-inline">\(S_{DI}\)</span> and <span class="latex-inline">\(S_{CF}\)</span> are the percentage multipliers for Rohane's Damage Increase and Combat Focus skills; <span class="latex-inline">\(S_{IBD}\)</span> is Talinia's Increased Bow Damage multiplier. Talinia's Multiple Targets (MT) does not alter damage; increasing its level only changes how many targets are hit and how quickly the skill comes off cooldown. Each target of Talinia's MT skill is rolled individually from the damage distribution shown above, so the MT level does not change the chart. The relevant physical-skill multipliers are:</p>
+<p>Here, <span class="latex-inline">\(S_{DI}\)</span> and <span class="latex-inline">\(S_{CF}\)</span> are the percentage multipliers for Rohane's Damage Increase ("DI") and Combat Focus ("CF") skills, and <span class="latex-inline">\(S_{IBD}\)</span> is the multiplier for Talinia's Increased Bow Damage ("IBD") skill. Damage Increase and Increased Bow Damage raise damage, while Combat Focus lowers it. Mipsy and Velm have no physical damage skills, so their multiplier is 1 here.</p>
+<p>Talinia's Multiple Targets (MT) skill does not alter damage. Increasing its level only changes how many targets are hit and how quickly the skill comes off cooldown. Each target is rolled individually from the damage distribution shown above, so the MT level does not change the chart.</p>
+<p>The multipliers for each skill level are:</p>
 <div class="skill-tables">
   <div><h4>Rohane — Damage Increase, \(S_{DI}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>103%</td><td>106%</td><td>109%</td><td>112%</td><td>115%</td><td>118%</td><td>121%</td><td>123%</td><td>125%</td><td>127%</td><td>129%</td><td>131%</td><td>133%</td><td>135%</td><td>137%</td></tr></table></div></div>
-  <div><h4>Rohane — Combat Focus, \(S_{CF}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>97%</td><td>95%</td><td>92%</td><td>90%</td><td>87%</td><td>85%</td><td>83%</td><td>80%</td><td>78%</td><td>76%</td><td>74%</td><td>72%</td><td>70%</td><td>68%</td><td>66%</td></tr></table></div><p class="small"><strong>Note:</strong> The damage Rohane takes from enemies is decreased much more!</p></div>
+  <div><h4>Rohane — Combat Focus, \(S_{CF}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>97%</td><td>95%</td><td>92%</td><td>90%</td><td>87%</td><td>85%</td><td>83%</td><td>80%</td><td>78%</td><td>76%</td><td>74%</td><td>72%</td><td>70%</td><td>68%</td><td>66%</td></tr></table></div><p class="small"><strong>Note:</strong> Combat Focus lowers the damage Rohane takes much more than his own damage output.</p></div>
   <div><h4>Talinia — Increased Bow Damage, \(S_{IBD}\)</h4><div class="tablewrap"><table class="mini scale-table"><tr><th>Skill level</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td></tr><tr><th>Multiplier</th><td>100%</td><td>105%</td><td>110%</td><td>115%</td><td>120%</td><td>125%</td><td>130%</td><td>135%</td><td>140%</td><td>145%</td><td>150%</td><td>155%</td><td>160%</td><td>165%</td><td>170%</td><td>175%</td></tr></table></div></div>
 </div>
-<p>Rounding in the game makes exact identification of the multipliers almost impossible. Nevertheless, my measurements identify Rohane's skills on a 0.5% grid and Talinia's on a 1% grid. For example, a Rohane multiplier listed as 127% cannot be 126.5% or 127.5%.</p>
-<p>These skill multipliers <span class="latex-inline">\(S_{\mathrm{skill}}\)</span> are applied to <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span>, followed by another rounding step, to receive the final damage endpoints:</p>
+<p>Rounding in the game makes exact identification of the multipliers almost impossible. Nevertheless, it was possible to identify Rohane's skills on a 0.5% grid and Talinia's on a 1% grid quickly. For example, a Rohane multiplier listed as 127% cannot be 126.5% or 127.5%.</p>
+<p>The skill multiplier is applied to both pre-skill endpoints, followed by a second rounding step, to give the final damage endpoints:</p>
 <div class="eq"><span class="latex-display">\[\begin{aligned}D_{\min}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\min})\\[6pt]D_{\max}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\max})\end{aligned}\]</span></div>
-<p>For characters without damage skills (Mipsy, Velm) and for skills at level 0, <span class="latex-inline">\(D_{\min}=\bar{D}_{\min}\)</span> and <span class="latex-inline">\(D_{\max}=\bar{D}_{\max}\)</span>. Everything after this step (critical damage, the latent roll and the quantizer) works with the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</p>
+<p>For Mipsy, Velm, and skills at level 0, <span class="latex-inline">\(S_{\mathrm{skill}}=1\)</span>, so <span class="latex-inline">\(D_{\min}=\bar{D}_{\min}\)</span> and <span class="latex-inline">\(D_{\max}=\bar{D}_{\max}\)</span>. Everything after this stage (critical damage, the latent roll and the quantizer) uses the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</p>
 
 <h3 id="step-4">1.4 Resolve the critical-hit check</h3>
-<p>Rohane is the only playable character that can critically strike and his critical multiplier is 4/3. Critical damage is fully deterministic and computed as:</p>
+<p>Rohane is the only playable character that can critically strike. The game checks for a critical hit before it rolls the random damage, and if the attack is critical, the remaining stages are skipped. Critical damage is fully deterministic: Rohane's critical multiplier is 4/3, applied to the final maximum damage <span class="latex-inline">\(D_{\max}\)</span> and rounded:</p>
 <div class="eq"><span class="latex-display">\[D_{crit}=\operatorname{round}\!\left(\frac{4}{3}D_{\max}\right)\]</span></div>
-<p>Critical-hit checks occur before the random damage roll, and a critical hit can never miss. Consequently, increasing critical-hit chance also reduces the overall miss chance. The critical-hit chance granted by Rohane's Critical Attacks (CA) skill has not yet been measured accurately. Establishing each level's crit chance confidently to within 1 percentage point would require a very large amount of data. However, rough estimates from gathering sparse data manually for each skill level might follow in the future.</p>
-<p>Instead, the visualizer provides a slider to adjust critical-hit chance freely. As a rough guide, CA level 1 gives about 3% critical-hit chance, level 5 about 8–9%, and level 15 about 45–50%. These estimates suggest that higher CA levels provide substantially larger gains in critical-hit chance per skill point, and therefore a greater increase in average damage, than lower levels.</p>
+<p>Because this value follows directly from <span class="latex-inline">\(D_{\max}\)</span>, a single observed critical hit reveals <span class="latex-inline">\(D_{\max}\)</span>, as mentioned in the Motivation. A critical hit can also never miss. Consequently, a higher critical-hit chance also lowers the overall miss chance, since misses can only happen in the non-critical branch.</p>
+<p>The critical-hit chance granted by Rohane's Critical Attacks (CA) skill has not yet been measured accurately. Establishing the chance of each level to within 1 percentage point would require a very large amount of data. Rough estimates from sparse data gathered manually for each skill level might follow in the future.</p>
+<p>Instead, the visualizer provides a slider to set the critical-hit chance freely. As a rough guide, CA level 1 gives about 3% critical-hit chance, level 5 about 8–9%, and level 15 about 45–50%. These estimates suggest that higher CA levels provide substantially larger gains in critical-hit chance per skill point, and therefore a greater increase in average damage, than lower levels. From level 1 to 5 the gain is roughly 1 to 1.5 percentage points per level, while from level 5 to 15 it is roughly 4 points per level.</p>
 
 <h3 id="step-5">1.5 Perform the latent random roll</h3>
-<p>If the attack is not a critical hit, the game needs a mechanism for selecting a random damage value inclusively between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>. To represent this process, the model draws a latent roll <span class="latex-inline">\(r\)</span> from a random variable <span class="latex-inline">\(R\)</span>. A miss threshold and a quantizer then convert <span class="latex-inline">\(r\)</span> into either an integer damage value in <span class="latex-inline">\([D_{\min},D_{\max}]\)</span> or a miss (0 damage). Their definitions are given in the next section. For physical damage, <span class="latex-inline">\(R\)</span> appears to be fixed and does not seem to depend on character or stats such as <span class="latex-inline">\(L\)</span>, <span class="latex-inline">\(E\)</span>, <span class="latex-inline">\(W\)</span>, or <span class="latex-inline">\(A\)</span>.</p>
-<p>The <span class="latex-inline">\(R\)</span> used here is a fitted approximation, not a reconstruction of the game's code. It is a flexible, multi-parameter fit (a shifted max-of-<span class="latex-inline">\(N\)</span> roll plus a bonus roll). On grounds of parsimony, I doubt that the game's true random variable has this exact form. Nevertheless, the fit matches the observed data comfortably to within the level of statistical noise at sample sizes that are feasible to collect manually, making it an accurate working approximation for predictions. If a more parsimonious and conceptually sound <span class="latex-inline">\(R\)</span> is found, I will update the model accordingly.</p>
-<p>The fitted model for <span class="latex-inline">\(R\)</span> is specified as follows:</p>
+<p>If the attack is not a critical hit, the game needs a mechanism for selecting a random damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>. To represent this process, the model draws a latent roll <span class="latex-inline">\(r\)</span> from a random variable <span class="latex-inline">\(R\)</span>. A miss threshold and a quantizer then converts the drawn number <span class="latex-inline">\(r\)</span> into either an integer damage value in <span class="latex-inline">\([D_{\min},D_{\max}]\)</span> or a miss (0 damage); both are defined in Section 1.6. For physical damage, <span class="latex-inline">\(R\)</span> appears to be fixed and does not seem to depend on the character or on stats such as <span class="latex-inline">\(L\)</span>, <span class="latex-inline">\(E\)</span>, <span class="latex-inline">\(W\)</span> or <span class="latex-inline">\(A\)</span>.</p>
+<p>The <span class="latex-inline">\(R\)</span> used here is a fitted approximation, not a reconstruction of the game's code. It has several adjustable parameters (a shifted max-of-<span class="latex-inline">\(N\)</span> roll plus a bonus roll), so on grounds of parsimony I severely doubt that the game's true random variable has this exact form. Still, the fit matches the observed data within statistical noise at the sample sizes that were feasible to collect manually, which makes it an accurate working approximation for predictions. If a more parsimonious and conceptually sound <span class="latex-inline">\(R\)</span> is found, I will update the model accordingly.</p>
+<p>The full specification of this fitted <span class="latex-inline">\(R\)</span> is:</p>
 <div class="latent-grid">
-  <div class="latent-card"><strong><span class="latex-inline">\(N\)</span> discrete uniform draws</strong><span class="latex-display">\[X_i\overset{\text{i.i.d.}}{\sim}\operatorname{DiscreteUniform}\{0,1,\ldots,62\}\]</span><p>Each draw uses one of the 63 integers from 0 through 62. The draws are mutually independent.</p></div>
+  <div class="latent-card"><strong><span class="latex-inline">\(N\)</span> discrete uniform draws</strong><span class="latex-display">\[X_i\overset{\text{i.i.d.}}{\sim}\operatorname{DiscreteUniform}\{0,1,\ldots,62\}\]</span><p>Each draw is equally likely to be any of the 63 integers from 0 through 62. The draws are mutually independent and identically distributed (i.i.d.).</p></div>
   <div class="latent-card"><strong>Probability of <span class="latex-inline">\(N\)</span> draws</strong><span class="latex-display">\[\begin{aligned}P(N=1)&=0.100,\\P(N=2)&=0.605,\\P(N=3)&=0.295\end{aligned}\]</span><p>The model makes either one, two, or three independent draws, with the number of draws selected according to the probabilities above, and takes the maximum value.</p></div>
   <div class="latent-card"><strong>Independent offset</strong><span class="latex-display">\[\begin{aligned}J&\sim\operatorname{Bernoulli}(0.1975),\\Y\mid J=1&\sim\operatorname{DiscreteUniform}\{0,\ldots,17\},\\Y\mid J=0&\sim\operatorname{DiscreteUniform}\{0,\ldots,33\}\end{aligned}\]</span><p>The Bernoulli variable chooses the shorter range with probability 0.1975 and the longer range otherwise. Then <span class="latex-inline">\(Y\)</span> is drawn uniformly from the selected range. The choice and offset are independent of the <span class="latex-inline">\(X_i\)</span> draws.</p></div>
 </div>
 <div class="eq latent-result"><span class="latex-display">\[R=\max(X_1,\ldots,X_N)+Y\]</span></div>
+<p>In words: the model draws one, two or three random integers from 0 to 62 and keeps the largest of them. It then adds a small random bonus of up to 17 or up to 33. The result is an integer between 0 and 95. Because only the largest of several draws is kept, high values are more likely than they would be for a single draw, so <span class="latex-inline">\(R\)</span> tends to land in the upper part of its range. But as said, this just approximates how the actual code handles the random roll.</p>
 
 <h3 id="step-6">1.6 Compute final damage from the random roll</h3>
-<p>The realized latent roll <span class="latex-inline">\(r\)</span> from the previous step needs to be mapped to either a miss (<span class="latex-inline">\(0\)</span> damage) or a damage value in <span class="latex-inline">\([D_{\min}, D_{\max}]\)</span>. To achieve this, <span class="latex-inline">\(r\)</span> is compared with the miss threshold <span class="latex-inline">\(c\)</span>. The threshold depends on the signed level difference <span class="latex-inline">\(\Delta_L=L-E\)</span> and is given by:</p>
-<div class="eq"><span class="latex-display">\[c=\min\!\left(31,\max\!\left(0,41-5\Delta_L\right)\right)\]</span></div>
-<div class="caveat">
-  <p><strong>Limited testing of the miss threshold:</strong> The miss chance was only tested with sparse data, and the region <span class="latex-inline">\(L&lt;E-3\)</span> (where the upper clamp <span class="latex-inline">\(c=31\)</span> applies) needs further testing. Nevertheless, the current clamps in the threshold formula match my observations well.</p>
-</div>
+<p>This last stage turns the latent roll <span class="latex-inline">\(r\)</span> from Section 1.5 into the outcome of the attack: either a miss (<span class="latex-inline">\(0\)</span> damage) or a damage value in <span class="latex-inline">\([D_{\min}, D_{\max}]\)</span>. First, <span class="latex-inline">\(r\)</span> is compared with the miss threshold <span class="latex-inline">\(c\)</span>. The threshold depends on the signed level difference <span class="latex-inline">\(\Delta_L = L - E\)</span> and is given by:</p>
+<div class="eq"><span class="latex-display">\[c = \min\!\left(31, \max\!\left(0, 41 - 5\Delta_L\right)\right)\]</span></div>
+<p>In words: <span class="latex-inline">\(c\)</span> grows by <span class="latex-inline">\(5\)</span> for every level the enemy is above the character and shrinks by <span class="latex-inline">\(5\)</span> for every level the character is above the enemy, but it is always kept between <span class="latex-inline">\(0\)</span> and <span class="latex-inline">\(31\)</span>. For <span class="latex-inline">\(\Delta_L \le 2\)</span> the upper limit applies, so <span class="latex-inline">\(c = 31\)</span>. For <span class="latex-inline">\(\Delta_L \ge 9\)</span> the lower limit applies, so <span class="latex-inline">\(c = 0\)</span>. A larger <span class="latex-inline">\(c\)</span> means more rolls count as misses. In the non-critical branch the miss chance <span class="latex-inline">\(P(R \le c)\)</span> is about <span class="latex-inline">\(9.7\%\)</span> for <span class="latex-inline">\(c = 31\)</span> and about <span class="latex-inline">\(0.006\%\)</span> for <span class="latex-inline">\(c = 0\)</span>.</p>
+<details class="caveat">
+  <summary>Limited testing of the miss threshold</summary>
+  <p>The miss chance was only tested with sparse data, and the region <span class="latex-inline">\(L &lt; E + 3\)</span> (where the upper clamp <span class="latex-inline">\(c = 31\)</span> applies) needs further testing. Nevertheless, the current clamps in the threshold formula match my observations.</p>
+  <p>It is still possible that the actual code uses a separate Bernoulli event check to determine a missed hit. However, the spectral analysis of PMF gaps (explained later) strongly favors the existence of threshold-shifted quantizer width <span class="latex-inline">\(T_c=80-c\)</span> and a low-data left-tail CDF comparison of <span class="latex-inline">\(R\)</span> to the miss chance makes this miss-model at least mathematically supported and conceptually plausible.</p> 
+</details>
 <p>Two cases can emerge depending on the roll <span class="latex-inline">\(r\)</span>:</p>
 <div class="case">
-<p><strong>If <span class="latex-inline">\(r\leq c\)</span>&nbsp;:</strong></p>
-<p>The attack misses and deals <span class="latex-inline">\(D=0\)</span> damage.</p>
+  <p><strong>If <span class="latex-inline">\(r \le c\)</span>&#8201;:</strong></p>
+  <p>The attack misses and deals <span class="latex-inline">\(D = 0\)</span> damage.</p>
 </div>
 <div class="case">
-<p><strong>If <span class="latex-inline">\(r&gt;c\)</span>&nbsp;:</strong></p>
-<p>The attack hits. The threshold <span class="latex-inline">\(c\)</span> is then subtracted from the realized roll <span class="latex-inline">\(r\)</span>. I denote the resulting shifted roll by <span class="latex-inline">\(t\)</span> and the corresponding shifted random variable by <span class="latex-inline">\(T\)</span>:</p>
-<div class="eq"><span class="latex-display">\[t=r-c,\qquad T=R-c\]</span></div>
-<p>The shifted roll <span class="latex-inline">\(t\)</span> is passed to the quantizer. Let <span class="latex-inline">\(\Delta_D=D_{\max}-D_{\min}\)</span> be the width of the damage interval, and <span class="latex-inline">\(T_c=80-c\)</span> be the number of latent hit values (<span class="latex-inline">\(t=1,\ldots,T_c\)</span>). The quantizer converts <span class="latex-inline">\(t\)</span> into an integer damage offset:</p>
-<div class="eq"><span class="latex-display">\[k(t)=\operatorname{int}\!\left(\frac{\Delta_D t-1}{T_c}\right),\qquad T_c=80-c\]</span></div>
-<p>Finally, the offset is capped at <span class="latex-inline">\(\Delta_D\)</span> and added to the minimum endpoint to obtain the final damage:</p>
-<div class="eq"><span class="latex-display">\[D=D_{\min}+\min\!\left(\Delta_D,k(t)\right)\]</span></div>
+  <p><strong>If <span class="latex-inline">\(r &gt; c\)</span>&#8201;:</strong></p>
+  <p>The attack hits. The threshold <span class="latex-inline">\(c\)</span> is subtracted from the realized roll <span class="latex-inline">\(r\)</span>. I denote the resulting shifted roll by <span class="latex-inline">\(t\)</span>, and the corresponding shifted random variable by <span class="latex-inline">\(T\)</span>. Since <span class="latex-inline">\(r &gt; c\)</span>, <span class="latex-inline">\(t\)</span> is a positive integer:</p>
+  <div class="eq"><span class="latex-display">\[t = r - c, \qquad T = R - c\]</span></div>
+  <p>The shifted roll <span class="latex-inline">\(t\)</span> is passed to the quantizer. Let <span class="latex-inline">\(\Delta_D = D_{\max} - D_{\min}\)</span> be the width of the damage interval, and <span class="latex-inline">\(T_c = 80 - c\)</span> be the number of latent hit values (<span class="latex-inline">\(t = 1, \ldots, T_c\)</span>). The quantizer converts <span class="latex-inline">\(t\)</span> into an integer damage offset:</p>
+  <div class="eq"><span class="latex-display">\[k(t) = \operatorname{int}\!\left(\frac{\Delta_D t - 1}{T_c}\right), \qquad T_c = 80 - c\]</span></div>
+  <p>Finally, the offset is capped at <span class="latex-inline">\(\Delta_D\)</span> and added to the minimum endpoint to obtain the final damage:</p>
+  <div class="eq"><span class="latex-display">\[D = D_{\min} + \min\!\left(\Delta_D, k(t)\right)\]</span></div>
 </div>
-<p>The quantizer and upper clamp map every hit roll to an integer damage value in the interval <span class="latex-inline">\([D_{\min},D_{\max}]\)</span>. For a positive-width damage interval, <span class="latex-inline">\(\Delta_D\geq1\)</span>, the clamp creates a terminal pile-up: every shifted roll <span class="latex-inline">\(t\geq T_c+1\)</span> reaches the maximum endpoint. Since <span class="latex-inline">\(t=r-c\)</span> and <span class="latex-inline">\(T_c=80-c\)</span>, this is equivalent to <span class="latex-inline">\(r\geq81\)</span>. Therefore, within the non-critical branch, the probability mass at maximum damage is <span class="latex-inline">\(P(R\geq81)\)</span> and independent of the damage-interval width <span class="latex-inline">\(\Delta_D\)</span> (for <span class="latex-inline">\(\Delta_D&ge;1\)</span>) as well as the threshold <span class="latex-inline">\(c\)</span>. Critical strike chance <span class="latex-inline">\(p_c\)</span> does affect the terminal probability <span class="latex-inline">\(P(D=D_{\max})\)</span>, however, because the critical-strike check is resolved before the non-critical damage roll:</p>
-<div class="eq"><span class="latex-display">\[P(D=D_{\max})=(1-p_c)\cdot P(R\geq81),\qquad \Delta_D\geq1\]</span></div>
+<p>In words: the quantizer spreads the hit values <span class="latex-inline">\(t \in [1, 2, \ldots, T_c]\)</span> evenly over the <span class="latex-inline">\(\Delta_D=D_{\max} - D_{\min}\)</span> damage values <span class="latex-inline">\(D \in [D_{\min}, D_{\min}+1, \ldots, D_{\max}-1]\)</span>. The maximum <span class="latex-inline">\(D_{\max}\)</span> is special, because only rolls beyond the hit values (<span class="latex-inline">\(t &gt; T_c\)</span>) reach it, as explained next.</p>
+<p>Since the offset is capped at <span class="latex-inline">\(\Delta_D\)</span>, the quantizer creates a terminal pile-up at the maximum. For a positive-width damage interval (<span class="latex-inline">\(\Delta_D \ge 1\)</span>), every shifted roll <span class="latex-inline">\(t \ge T_c + 1\)</span> reaches the maximum endpoint. Because <span class="latex-inline">\(t = r - c\)</span> and <span class="latex-inline">\(T_c = 80 - c\)</span>, this is equivalent to <span class="latex-inline">\(r \ge 81\)</span>. Therefore, within the non-critical branch, the probability of dealing maximum damage is <span class="latex-inline">\(P(R \ge 81)\)</span>, about <span class="latex-inline">\(8.8\%\)</span>. It is independent of the damage-interval width <span class="latex-inline">\(\Delta_D\)</span> (for <span class="latex-inline">\(\Delta_D \ge 1\)</span>) and of the threshold <span class="latex-inline">\(c\)</span>. The critical-hit chance <span class="latex-inline">\(p_c\)</span> does change the overall probability of maximum damage, however, because the critical-hit check is resolved before the non-critical damage roll:</p>
+<div class="eq"><span class="latex-display">\[P(D = D_{\max}) = (1 - p_c)\cdot P(R \ge 81), \qquad \Delta_D \ge 1\]</span></div>
+
+
 
 <h2 id="compact">2. Compact model overview</h2>
 <p>In a concise fashion, the model can be stated as:</p>
@@ -594,7 +632,8 @@
 Exact model mechanics and symbols are defined in their corresponding sections above.</li>
 </ol>
 
-<h2 id="technical">3. Why the chart has pile-ups and gaps (technical explanation)</h2>
+<h2 id="technical">3. Why the chart can have pile-ups and gaps</h2>
+<p class="note-danger" style="color: #b91c1c; border-left: 3px solid #dc2626; padding-left: 0.75rem;"><strong>Technical explanation, feel free to skip.</strong></p>
 <p>In short, the game maps a fixed number of discrete latent rolls onto an integer damage range of varying width, so some damage values inevitably receive more roll outcomes than others (or none at all). The full mathematical explanation follows.</p>
 <p>For some configurations the PMF shows pile-ups (some damage values are much more likely than their neighbors) and gaps (damage
        values with probability exactly zero). Both come from the quantizer in Section 1.6. A hit with latent value <span class="latex-inline">\(t\)</span> is sent to the
@@ -631,13 +670,18 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <p>Conveniently, a line spectrum can be fitted from sparse data: each observed damage value shows that the corresponding bin is reachable, and a bin that never appears while its direct neighbors are well-filled provides strong evidence for a gap. Because the bin pattern is balanced in the Sturmian sense, its balance property keeps reachable and unreachable bins evenly spread rather than leaving wide empty regions, so an isolated zero-hit bin next to relatively well-sampled neighbors is unlikely to be mere sampling noise. Moreover, every observed set of filled bins eliminates many candidate periods at once by ruling out those periods that would place a gap inside the filled set.</p>
 <p>Initial hypotheses about the exact period began to emerge quickly, which made confirming the gaps even easier, since only certain bins became gap candidates. This periodic structure made a sparse-data spectral analysis of gaps possible, and
        it played a central role in strategically reverse engineering the quantizer.</p>
+
+
 <h2 id="outlook">4. Outlook</h2>
 <p>I hope the community will put the model to the test. If its predictions hold up, the model could also provide a foundation for investigating other damage mechanics in the game:</p>
 <ol>
 <li><strong>Enemy physical damage:</strong> A natural next step is to determine how enemies calculate physical damage. One promising starting point is to study enemies that can critically strike a player character with zero armor. Their critical-strike multiplier should not be assumed to be 4/3. Enemies may instead fall into classes with distinct base-damage level scalings, perhaps analogous to the player-character classes. Their damage messages — for example, &ldquo;claws&rdquo;, &ldquo;strikes&rdquo; or &ldquo;crushes&rdquo; — may help identify such classes. Once the enemy damage calculation is better understood, the high-armor edge case could be investigated by buffing Rohane&rsquo;s armor beyond <span class="latex-inline">\(A=100\)</span>.</li>
 <li><strong>Magic damage:</strong> Flasks provide a useful starting point for investigating magic damage because they have a clear, weapon-style damage value. An initial working assumption could be that common enemies, particularly in Act 1, have zero magic resistance. Magic damage may follow a multiplier structure similar to the physical-damage model, but with different slopes, clamps and parameters. After using flask damage to analyze the endpoints, it may be possible to infer the base magic-damage values of individual skills. The physical-damage miss mechanic may also have a mathematical analogue in the way enemies resist magic damage.</li>
 </ol>
-<div class="caveat" id="established">
+
+<details class="caveat" id="established">
+<summary>5. What is and is not established</summary>
+
 <p><strong>Evidence categories</strong></p>
 <ul>
 <li><strong>Observed:</strong> damage values, critical damage, and periodically recurring gaps.</li>
@@ -645,7 +689,10 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <li><strong>Empirically fitted:</strong> the latent random variable <span class="latex-inline">\(R\)</span>.</li>
 <li><strong>Hypothesized:</strong> the precise internal implementation and untested edge cases.</li>
 </ul>
-<p><strong>5. What is and is not established</strong></p>
+
+<p></p>
+
+<p><strong>Mechanics</strong></p>
 <ul>
 <li><strong>Character damage endpoints &mdash; very strongly supported.</strong><br>I have not yet found a combat situation in which the predicted damage endpoints differ from observation.</li>
 <li><strong>Level-difference factor &mdash; very strongly supported.</strong><br>The level-difference formula is strongly supported, but the lower-floor behavior remains untested. The model applies the floor whenever either raw pre-skill endpoint would round below 1; this can occur even when <span class="latex-inline">\(E-L\leq14\)</span>, not only when <span class="latex-inline">\(E-L&gt;14\)</span>.</li>
@@ -657,7 +704,9 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <li><strong>Skill-table measurements &mdash; very strongly supported.</strong><br>Discretization makes exact identification of the multipliers almost impossible. Nevertheless, my measurements identify Rohane's skill multipliers on a 0.5% grid and Talinia's on a 1% grid. For example, a Rohane multiplier listed as 127% cannot be 126.5% or 127.5%.</li>
 <li><strong>Accurate critical-strike chance &mdash; not established.</strong><br>Measuring critical-strike chance accurately is difficult within a sparse-data approach, particularly to a resolution of approximately 1%.</li>
 </ul>
-</div>
+</details>
+
+
 </section>
 <footer class="note" style="margin-top: 18px; text-align: center;">
   Code: MIT License · Model &amp; writeup: CC BY 4.0 · Unofficial fan-made analysis. Neopets and Neoquest are the property of Neopets, Inc.
