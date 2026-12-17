@@ -690,11 +690,11 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 </ol>
 
 <p>If enemy physical damage follows a structure analogous to the player-character formula, the maximum damage under these conditions would be</p>
-<div class="latex-display">\(D_{\max}=\operatorname{round}\left(3a\frac{E+4}{40}+\frac{W+2}{2}\right),\)</div>
+<div class="eq"><span class="latex-display">\[D_{\max}=\operatorname{round}\!\left(3a\frac{E+4}{40}+\frac{W+2}{2}\right)\]</span></div>
 <p>where <span class="latex-inline">\(E\)</span> is the enemy level, <span class="latex-inline">\(a\)</span> is a physical-damage scaling parameter, and <span class="latex-inline">\(W\)</span> is an enemy-specific weapon-damage parameter. With the enemy level known and the other multipliers eliminated, observations across several variants can be used to constrain the two unknown parameters. The dependence on enemy level determines the scaling parameter <span class="latex-inline">\(a\)</span>, while the intercept constrains <span class="latex-inline">\(W\)</span>. Since the observed values are rounded integers, the parameters should ideally be inferred by solving the corresponding integer constraints rather than by ordinary linear regression.</p>
 
 <p>If the enemies share a common critical-strike multiplier, the Blizzard Kougra's critical-strike damage could be used to investigate it. Assuming that critical damage is obtained by multiplying the maximum non-critical damage by a constant factor and then rounding, the relationship would be</p>
-<div class="latex-display">\(D_{\mathrm{crit}}=\operatorname{round}\left(C_{\mathrm{enemy}}D_{\max}\right).\)</div>
+<div class="eq"><span class="latex-display">\[D_{\mathrm{crit}}=\operatorname{round}\!\left(C_{\mathrm{enemy}}D_{\max}\right)\]</span></div>
 <p>Here, <span class="latex-inline">\(C_{\mathrm{enemy}}\)</span> is the unknown critical-strike multiplier. Since the observed critical damage is rounded, each measurement constrains the multiplier to an interval rather than determining it exactly. Multiple observations would help narrow down the possible value. The multiplier should not be assumed to be <span class="latex-inline">\(4/3\)</span>, as it is for player characters.</p>
 
 <p>If the enemies do not share common parameters, this would suggest that the attack verb alone is insufficient to identify an enemy damage class. Other properties, such as species or variant, may also matter.</p>
