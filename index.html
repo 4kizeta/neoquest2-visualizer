@@ -490,6 +490,7 @@
   <p>What follows explains the model and its current mathematical formulation. Datasets and a full write-up of the derivation might follow in the future.</p>
 </details>
 <p>First, the model figures out the normal damage range for an attack - from the lowest possible hit (<span class="latex-inline">\(D_{\min}\)</span>) to the highest (<span class="latex-inline">\(D_{\max}\)</span>) - based on the character, gear, enemy stats, and skills. Next, it checks for a critical hit: if a crit occurs, the damage is set directly and the normal roll isn't used. For a regular hit, it draws a hidden random roll to decide whether the attack misses (<span class="latex-inline">\(0\)</span> damage) or lands on a damage value within that <span class="latex-inline">\(D_{\min}\)</span> to <span class="latex-inline">\(D_{\max}\)</span> range.</p>
+<p>The model works in 6 stages:</p>
 <div class="pipeline" aria-label="Overview of the damage calculation stages"><ol>
 <li><strong>Compute base damage endpoints</strong><span>Find the starting range (<span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span>) using the character's level (<span class="latex-inline">\(L\)</span>) and weapon damage (<span class="latex-inline">\(W\)</span>), before any modifiers apply.</span></li>
 <li><strong>Apply level-difference and armor factors</strong><span>Adjust both base values using the level difference (<span class="latex-inline">\(L-E\)</span>) and the enemy's armor (<span class="latex-inline">\(A\)</span>).</span></li>
