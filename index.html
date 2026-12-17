@@ -375,8 +375,8 @@
 <li><a href="#step-2">1.2 Level-difference and armor factors</a></li>
 <li><a href="#step-3">1.3 Skill multipliers</a></li>
 <li><a href="#step-4">1.4 Critical-hit check</a></li>
-<li><a href="#step-5">1.5 Latent random roll</a></li>
-<li><a href="#step-6">1.6 Final damage from the roll</a></li>
+<li><a href="#step-5">1.5 Random roll</a></li>
+<li><a href="#step-6">1.6 Final non-crit damage</a></li>
 </ol></li>
 <li><a href="#compact">2. Compact model overview</a></li>
 <li><a href="#technical">3. Why the chart can have pile-ups and gaps</a></li>
@@ -502,7 +502,7 @@
 </ol></div>
 
 
-<h3 id="step-1">1.1 Construct the base damage endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span></h3>
+<h3 id="step-1">1.1 Base damage endpoints <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span></h3>
 <p>This stage turns the character's level and weapon into the base damage range: the smallest and largest damage before enemy level, armor or skills come into play. Each character has a fixed level-scaling parameter <span class="latex-inline">\(a\)</span>, which controls how quickly damage grows by simply leveling up.</p>
 <p>The base minimum damage <span class="latex-inline">\(B_{\min}\)</span> depends only on the character level <span class="latex-inline">\(L\)</span> (and on <span class="latex-inline">\(a\)</span>). The base maximum damage <span class="latex-inline">\(B_{\max}\)</span> depends on <span class="latex-inline">\(L\)</span> and on the weapon damage <span class="latex-inline">\(W\)</span>: it is three times <span class="latex-inline">\(B_{\min}\)</span> plus a bonus from the weapon. So <span class="latex-inline">\(W\)</span> enters only <span class="latex-inline">\(B_{\max}\)</span>, never <span class="latex-inline">\(B_{\min}\)</span>. A stronger weapon raises the top of the damage range but not the bottom. Being unarmed corresponds to weapon damage <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span>.</p>
 <p>The level-scaling parameter <span class="latex-inline">\(a\)</span> takes a different value for each of the four playable characters:</p>
@@ -532,7 +532,7 @@
 <div class="eq"><span class="latex-display">\[\begin{aligned}B_{\min}&amp;=\frac{a}{40}(L+4)\\[6pt]B_{\max}&amp;=3B_{\min}+\frac{W+2}{2}\end{aligned}\]</span></div>
 <p>In words: every level adds <span class="latex-inline">\(a/40\)</span> to <span class="latex-inline">\(B_{\min}\)</span>, and every point of weapon damage adds 0.5 to <span class="latex-inline">\(B_{\max}\)</span>.</p>
 
-<h3 id="step-2">1.2 Apply the level-difference and armor factors</h3>
+<h3 id="step-2">1.2 Level-difference and armor factors</h3>
 <p>This stage adjusts the base endpoints to the enemy being attacked. Both <span class="latex-inline">\(B_{\min}\)</span> and <span class="latex-inline">\(B_{\max}\)</span> are multiplied by two factors: a level-difference factor <span class="latex-inline">\(M_{L,E}\)</span>, which compares the character level <span class="latex-inline">\(L\)</span> with the enemy level <span class="latex-inline">\(E\)</span>, and an armor factor <span class="latex-inline">\(M_A\)</span>, which depends on the enemy armor <span class="latex-inline">\(A\)</span>.</p>
 <p>The level-difference factor <span class="latex-inline">\(M_{L,E}\)</span> increases the endpoints by 2% for every level the character is above the enemy, and decreases them by 7% for every level the enemy is above the character. At equal levels the factor is exactly 1. Being outleveled therefore hurts much more than being overleveled helps. Written out:</p>
 <div class="eq"><span class="latex-display">\[M_{L,E}=\begin{cases}1+\dfrac{2}{100}(L-E),&amp;L\geq E\\[8pt]1-\dfrac{7}{100}(E-L),&amp;L&lt;E\end{cases}\]</span></div>
@@ -554,7 +554,7 @@
   <div class="eq"><span class="latex-display">\[\bar{D}_{\min}=\max\left(1,\operatorname{round}\left(B_{\min}\cdot M_{L,E}\cdot M_A\right)\right)\]</span><span class="latex-display">\[\bar{D}_{\max}=\max\left(1,\operatorname{round}\left(B_{\max}\cdot M_{L,E}\cdot M_A\right)\right)\]</span></div>
 </details>
 
-<h3 id="step-3">1.3 Apply the character's skill multipliers</h3>
+<h3 id="step-3">1.3 Skill multipliers</h3>
 <p>This stage applies the character's skills to the pre-skill endpoints <span class="latex-inline">\(\bar{D}_{\min}\)</span> and <span class="latex-inline">\(\bar{D}_{\max}\)</span> from Section 1.2. Only Rohane and Talinia have skills that affect physical damage, so the total skill multiplier <span class="latex-inline">\(S_{\mathrm{skill}}\)</span> is:</p>
 <div class="eq"><span class="latex-display">\[S_{\mathrm{skill}}=\begin{cases}S_{DI}\cdot S_{CF},&\text{Rohane},\\[3pt]S_{IBD},&\text{Talinia},\\[3pt]1,&\text{Mipsy or Velm}.\end{cases}\]</span></div>
 <p>Here, <span class="latex-inline">\(S_{DI}\)</span> and <span class="latex-inline">\(S_{CF}\)</span> are the percentage multipliers for Rohane's Damage Increase ("DI") and Combat Focus ("CF") skills, and <span class="latex-inline">\(S_{IBD}\)</span> is the multiplier for Talinia's Increased Bow Damage ("IBD") skill. Damage Increase and Increased Bow Damage raise damage, while Combat Focus lowers it. Mipsy and Velm have no physical damage skills, so their multiplier is 1 here.</p>
@@ -570,14 +570,14 @@
 <div class="eq"><span class="latex-display">\[\begin{aligned}D_{\min}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\min})\\[6pt]D_{\max}&=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\max})\end{aligned}\]</span></div>
 <p>For Mipsy, Velm, and skills at level 0, <span class="latex-inline">\(S_{\mathrm{skill}}=1\)</span>, so <span class="latex-inline">\(D_{\min}=\bar{D}_{\min}\)</span> and <span class="latex-inline">\(D_{\max}=\bar{D}_{\max}\)</span>. Everything after this stage (critical damage, the latent roll and the quantizer) uses the final endpoints <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>.</p>
 
-<h3 id="step-4">1.4 Resolve the critical-hit check</h3>
+<h3 id="step-4">1.4 Critical-hit check</h3>
 <p>Rohane is the only playable character that can critically strike. The game checks for a critical hit before it rolls the random damage, and if the attack is critical, the remaining stages are skipped. Critical damage is fully deterministic: Rohane's critical multiplier is 4/3, applied to the final maximum damage <span class="latex-inline">\(D_{\max}\)</span> and rounded:</p>
 <div class="eq"><span class="latex-display">\[D_{crit}=\operatorname{round}\!\left(\frac{4}{3}D_{\max}\right)\]</span></div>
 <p>Because this value follows directly from <span class="latex-inline">\(D_{\max}\)</span>, a single observed critical hit reveals <span class="latex-inline">\(D_{\max}\)</span>, as mentioned in the Motivation. A critical hit can also never miss. Consequently, a higher critical-hit chance also lowers the overall miss chance, since misses can only happen in the non-critical branch.</p>
 <p>The critical-hit chance granted by Rohane's Critical Attacks (CA) skill has not yet been measured accurately. Establishing the chance of each level to within 1 percentage point would require a very large amount of data. Rough estimates from sparse data gathered manually for each skill level might follow in the future.</p>
 <p>Instead, the visualizer provides a slider to set the critical-hit chance freely. As a rough guide, CA level 1 gives about 3% critical-hit chance, level 5 about 8–9%, and level 15 about 45–50%. These estimates suggest that higher CA levels provide substantially larger gains in critical-hit chance per skill point, and therefore a greater increase in average damage, than lower levels. From level 1 to 5 the gain is roughly 1 to 1.5 percentage points per level, while from level 5 to 15 it is roughly 4 points per level.</p>
 
-<h3 id="step-5">1.5 Perform the latent random roll</h3>
+<h3 id="step-5">1.5 Random roll</h3>
 <p>If the attack is not a critical hit, the game needs a mechanism for selecting a random damage value between <span class="latex-inline">\(D_{\min}\)</span> and <span class="latex-inline">\(D_{\max}\)</span>. To represent this process, the model draws a latent roll <span class="latex-inline">\(r\)</span> from a random variable <span class="latex-inline">\(R\)</span>. A miss threshold and a quantizer then converts the drawn number <span class="latex-inline">\(r\)</span> into either an integer damage value in <span class="latex-inline">\([D_{\min},D_{\max}]\)</span> or a miss (0 damage); both are defined in Section 1.6. For physical damage, <span class="latex-inline">\(R\)</span> appears to be fixed and does not seem to depend on the character or on stats such as <span class="latex-inline">\(L\)</span>, <span class="latex-inline">\(E\)</span>, <span class="latex-inline">\(W\)</span> or <span class="latex-inline">\(A\)</span>.</p>
 <p>The <span class="latex-inline">\(R\)</span> used here is a fitted approximation, not a reconstruction of the game's code. It has several adjustable parameters (a shifted max-of-<span class="latex-inline">\(N\)</span> roll plus a bonus roll), so on grounds of parsimony I severely doubt that the game's true random variable has this exact form. Still, the fit matches the observed data within statistical noise at the sample sizes that were feasible to collect manually, which makes it an accurate working approximation for predictions. If a more parsimonious and conceptually sound <span class="latex-inline">\(R\)</span> is found, I will update the model accordingly.</p>
 <p>The full specification of this fitted <span class="latex-inline">\(R\)</span> is:</p>
@@ -589,7 +589,7 @@
 <div class="eq latent-result"><span class="latex-display">\[R=\max(X_1,\ldots,X_N)+Y\]</span></div>
 <p>In words: the model draws one, two or three random integers from 0 to 62 and keeps the largest of them. It then adds a small random bonus of up to 17 or up to 33. The result is an integer between 0 and 95. Because only the largest of several draws is kept, high values are more likely than they would be for a single draw, so <span class="latex-inline">\(R\)</span> tends to land in the upper part of its range. But as said, this just approximates how the actual code handles the random roll.</p>
 
-<h3 id="step-6">1.6 Compute final damage from the random roll</h3>
+<h3 id="step-6">1.6 Final non-crit damage</h3>
 <p>This last stage turns the latent roll <span class="latex-inline">\(r\)</span> from Section 1.5 into the outcome of the attack: either a miss (<span class="latex-inline">\(0\)</span> damage) or a damage value in <span class="latex-inline">\([D_{\min}, D_{\max}]\)</span>. First, <span class="latex-inline">\(r\)</span> is compared with the miss threshold <span class="latex-inline">\(c\)</span>. The threshold depends on the signed level difference <span class="latex-inline">\(\Delta_L = L - E\)</span> and is given by:</p>
 <div class="eq"><span class="latex-display">\[c = \min\!\left(31, \max\!\left(0, 41 - 5\Delta_L\right)\right)\]</span></div>
 <p>In words: <span class="latex-inline">\(c\)</span> grows by <span class="latex-inline">\(5\)</span> for every level the enemy is above the character and shrinks by <span class="latex-inline">\(5\)</span> for every level the character is above the enemy, but it is always kept between <span class="latex-inline">\(0\)</span> and <span class="latex-inline">\(31\)</span>. For <span class="latex-inline">\(\Delta_L \le 2\)</span> the upper limit applies, so <span class="latex-inline">\(c = 31\)</span>. For <span class="latex-inline">\(\Delta_L \ge 9\)</span> the lower limit applies, so <span class="latex-inline">\(c = 0\)</span>. A larger <span class="latex-inline">\(c\)</span> means more rolls count as misses. In the non-critical branch the miss chance <span class="latex-inline">\(P(R \le c)\)</span> is about <span class="latex-inline">\(9.7\%\)</span> for <span class="latex-inline">\(c = 31\)</span> and about <span class="latex-inline">\(0.006\%\)</span> for <span class="latex-inline">\(c = 0\)</span>.</p>
