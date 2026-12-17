@@ -348,7 +348,7 @@
     .chart-actions button:last-child { grid-column: auto; }
   }
 </style>
-<script defer src="katex/katex.min.js"></script><script defer src="katex/contrib/auto-render.min.js"></script></script><script>document.addEventListener("DOMContentLoaded", function () {
+<script defer src="katex/katex.min.js"></script><script defer src="katex/contrib/auto-render.min.js"></script><script>document.addEventListener("DOMContentLoaded", function () {
   if (typeof renderMathInElement === "function") {
     renderMathInElement(document.body, {
       delimiters: [
@@ -379,7 +379,7 @@
 <li><a href="#step-6">1.6 Final damage from the roll</a></li>
 </ol></li>
 <li><a href="#compact">2. Compact model overview</a></li>
-<li><a href="#technical">3. Why the chart has pile-ups and gaps</a></li>
+<li><a href="#technical">3. Why the chart can have pile-ups and gaps</a></li>
 <li><a href="#outlook">4. Outlook</a></li>
 <li><a href="#established">5. What is and is not established</a></li>
 </ol>
@@ -634,14 +634,14 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 </ol>
 
 <h2 id="technical">3. Why the chart can have pile-ups and gaps</h2>
-<p class="note-danger" style="color: #b91c1c; border-left: 3px solid #dc2626; padding-left: 0.75rem;"><strong>Technical explanation, feel free to skip.</strong></p>
+<p class="note-danger" style="color: #b91c1c; border-left: 3px solid #dc2626; padding-left: 0.75rem;"><strong>Technical explanation</strong></p>
 <p>In short, the game maps a fixed number of discrete latent rolls onto an integer damage range of varying width, so some damage values inevitably receive more roll outcomes than others (or none at all). The full mathematical explanation follows.</p>
 <p>For some configurations the PMF shows pile-ups (some damage values are much more likely than their neighbors) and gaps (damage
        values with probability exactly zero). Both come from the quantizer in Section 1.6. A hit with latent value <span class="latex-inline">\(t\)</span> is sent to the
        damage index <span class="latex-inline">\(k(t)=\operatorname{int}\left(\frac{\Delta_D t-1}{T_c}\right)\)</span>, which is an integer-valued linear quantizer of <span class="latex-inline">\(t\)</span> with rational slope <span class="latex-inline">\(\alpha=\Delta_D/T_c\)</span>. This creates a periodic, rational analogue of a Beatty sequence: a classical Beatty sequence <span class="latex-inline">\(\lfloor n\alpha\rfloor\)</span> takes the integer part of multiples of an irrational slope <span class="latex-inline">\(\alpha\)</span>, whereas here the slope is rational, so the pattern of steps repeats exactly instead of never repeating.</p>
 <p>Now, let <span class="latex-inline">\({\tau }_{k}\)</span> be the first value of <span class="latex-inline">\(t\)</span> that lands in bin <span class="latex-inline">\(k\)</span>:</p>
 <div class="eq"><span class="latex-display">\[\tau_k = \left\lceil\frac{kT_c+1}{\Delta_D}\right\rceil\]</span></div>
-<p>Each damage value <span class="latex-inline">\(D_{\min}+k\)</span> owns a stretch of latent values: all <span class="latex-inline">\(t\)</span> from <span class="latex-inline">\(\tau_k\)</span> up to just before <span class="latex-inline">\(\tau_{k+1}\)</span>, where the next bin begins. Its probability is simply the sum of the probabilities of exactly those rolls. This holds for every bin below the cap (<span class="latex-inline">\(k&lt;\Delta_D\)</span>). The top value <span class="latex-inline">\(D_{\max}\)</span> is the exception, since it additionally collects every roll beyond the cap (the terminal pile-up from step 6). Therefore, the probability mass of the non-terminal damage bins can be written as:</p>
+<p>Each damage value <span class="latex-inline">\(D_{\min}+k\)</span> owns a stretch of latent values: all <span class="latex-inline">\(t\)</span> from <span class="latex-inline">\(\tau_k\)</span> up to just before <span class="latex-inline">\(\tau_{k+1}\)</span>, where the next bin begins. Its probability is simply the sum of the probabilities of exactly those rolls. This holds for every bin below the cap (<span class="latex-inline">\(k&lt;\Delta_D\)</span>). The top value <span class="latex-inline">\(D_{\max}\)</span> is the exception, since it additionally collects every roll beyond the cap (the terminal pile-up from Section 1.6). Therefore, the probability mass of the non-terminal damage bins can be written as:</p>
 <div class="eq"><span class="latex-display">\[P(D={D}_{\min}+k)=\sum_{t={\tau }_{k}}^{{\tau }_{k+1}-1}P(R=c+t),\qquad 0\leq k&lt;\Delta _{D},\]</span></div>
 <p>In other words, the mass of a damage value is the sum of the latent probabilities over the <span class="latex-inline">\({n}_{k}\)</span> values of <span class="latex-inline">\(t\)</span> that map to it. This count <span class="latex-inline">\(n_k\)</span> can be described by a modulo wave with the following properties:</p>
 <div class="eq">
@@ -667,7 +667,7 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <p>This periodic structure of the modulo wave makes a spectral analysis possible.</p>
 <p><strong>Spectral view &amp; sparse-data strategy:</strong> The indicator of reachable damage values, <span class="latex-inline">\(\chi (k)=\theta(n_k)\)</span>,
        is therefore exactly periodic with period <span class="latex-inline">\(q\)</span>. Since <span class="latex-inline">\(n_k\)</span> is a non-negative integer, <span class="latex-inline">\(\chi(k)\)</span> is 0 for unreachable bins and 1 for reachable bins. Consequently, its discrete Fourier transform is a line spectrum supported on the
-       rational frequencies <span class="latex-inline">\(\frac{j}{q}\)</span> for <span class="latex-inline">\(j \in [0, 1, \ldots, q-1]\)</span> 
+       rational frequencies <span class="latex-inline">\(\frac{j}{q}\)</span> for <span class="latex-inline">\(j \in [0, 1, \ldots, q-1]\)</span>.</p>
 <p>Conveniently, a line spectrum can be fitted from sparse data: each observed damage value shows that the corresponding bin is reachable, and a bin that never appears while its direct neighbors are well-filled provides strong evidence for a gap. Because the bin pattern is balanced in the Sturmian sense, its balance property keeps reachable and unreachable bins evenly spread rather than leaving wide empty regions, so an isolated zero-hit bin next to relatively well-sampled neighbors is unlikely to be mere sampling noise. Moreover, every observed set of filled bins eliminates many candidate periods at once by ruling out those periods that would place a gap inside the filled set.</p>
 <p>Initial hypotheses about the exact period began to emerge quickly, which made confirming the gaps even easier, since only certain bins became gap candidates. This periodic structure made a sparse-data spectral analysis of gaps possible, and
        it played a central role in strategically reverse engineering the quantizer.</p>
