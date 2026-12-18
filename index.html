@@ -73,9 +73,25 @@
   select:hover { border-color: var(--bar-hit); }
   select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--bar-hit); outline-offset: 2px; }
 
-  .control-section { padding: 2px 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
-  .control-section:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
-  .control-section h3 { margin: 0 0 12px; font-size: 1rem; color: var(--text); }
+  .control-section { padding: 2px 0 6px; margin-bottom: 12px; }
+  .control-section h3, .results > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--bar-hit); }
+  .control-section h3::after, .results > h3::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .toprow label, .control label { color: var(--doc-text); }
+  .results { margin-top: 4px; padding: 12px; border: 1px solid var(--note-border); border-top: 3px solid var(--bar-hit); border-radius: 10px; background: var(--note-bg); }
+  .results .stats { margin-top: 0; }
+  .stat.minor { background: transparent; border: 1px dashed var(--note-border); }
+  .stat.minor .label { font-size: .78rem; }
+  .stat.minor .value { font-size: 1rem; font-weight: 650; color: var(--doc-text); }
+  @media (min-width: 1000px) {
+    .control-pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 28px; }
+    .control-pair .toprow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+    .control-pair .toprow label { display: grid; gap: 4px; align-items: start; }
+    .control-pair #skillRow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+    .control-pair select { width: 100%; }
+    .control-pair:has(#skillsSection[hidden]) { grid-template-columns: minmax(0, 1fr); }
+    .control-pair:has(#skillsSection[hidden]) .toprow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  }
+  @media (max-width: 700px) { .results { padding: 10px; } }
   .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .control label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 650; }
   .control input[type=range] { width: 100%; margin: 14px 0 8px; }
@@ -85,13 +101,14 @@
   .bossflag { color: #fbbf24; font-size: .84rem; font-weight: 600; }
 
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 18px; }
-  .stat { background: var(--stat-bg); border-radius: 8px; padding: 12px; }
+  .stat { background: var(--stat-bg); border: 1px solid transparent; border-radius: 8px; padding: 12px; }
   .stat .label { color: var(--stat-label); font-size: .82rem; }
   .stat .value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
   .stat .subline { margin-top: 6px; font-size: .95rem; font-weight: 650; color: var(--crit-text); }
   .terminal { border: 1px solid var(--stat-max-border); }
   .critstat { border: 1px solid var(--stat-crit-border); }
   .missstat { border: 1px solid var(--stat-miss-border); }
+  .rangestat { border: 1px solid var(--bar-hit); }
 
   .skillnote { background: var(--note-bg); border: 1px solid var(--note-border); border-radius: 8px; padding: 10px 14px; margin: 0 0 18px;
     font-size: .9rem; line-height: 1.55; color: var(--doc-text); max-width: 78ch; }
@@ -135,6 +152,10 @@
   .doc p { margin: 12px 0; }
   .doc ul, .doc ol { margin: 6px 0; padding-left: 22px; }
   .doc li { margin: 5px 0; }
+  .doc h3.usage-sub { margin-top: 1.7rem; font-size: 1.08rem; }
+  .chart-key { list-style: none; padding-left: 0; }
+  .chart-key li { display: flex; gap: 10px; align-items: flex-start; }
+  .chart-key i { flex: none; width: 12px; height: 12px; border-radius: 3px; margin-top: .5em; }
   .doc code { background: var(--code-bg); border-radius: 5px; padding: 2px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: .88rem; color: var(--code-text); white-space: nowrap; }
   .doc .caveat { background: var(--caveat-bg); border: 1px solid var(--caveat-border); border-radius: 8px; padding: 10px 14px; margin-top: 18px; }
@@ -161,6 +182,7 @@
   }
 
   .skillnote ol { margin: 0; padding-left: 22px; }
+  .skillnote a { color: var(--crit-text); text-decoration: underline; }
   .doc math { font-size: 1.08em; color: var(--text); }
   .doc mtd { text-align: left; padding: .12em .9em .12em 0; }
   .doc .eq { background: var(--code-bg); border-radius: 8px; padding: 8px 14px; margin: 8px 0 12px; overflow-x: auto; }
@@ -439,6 +461,7 @@
 <div class="visualizer-shell" id="visualizerShell">
 <button type="button" id="fsExit" class="fs-exit" aria-label="Exit full screen">&#10005; Exit full screen</button>
 <section class="panel">
+<div class="control-pair">
 <div class="control-section">
 <h3>Player character / Enemy</h3>
 <div class="toprow">
@@ -467,7 +490,7 @@
         <select id="ibd"></select>
 </label>
 <label for="ca" id="ca-label" class="disabled-skill">Critical Attacks (CA)
-        <select id="ca" disabled aria-disabled="true"><option>Use slider</option></select>
+        <select id="ca" disabled aria-disabled="true"><option>Use crit slider</option></select>
 </label>
 </div>
 <div class="skillnote" hidden="" id="mtNote">
@@ -476,17 +499,21 @@
       the chart.
     </div>
 </div>
+</div>
 <div class="control-section" id="statsSection">
-<h3>Stats</h3>
+<h3>Combat stats</h3>
 <div class="controls" id="controls"></div>
 </div>
+<div class="results">
+<h3>Prediction</h3>
 <div class="stats">
-<div class="stat"><div class="label">Level-difference factor M<sub>L,E</sub></div><div class="value" id="mleOut">—</div></div>
-<div class="stat"><div class="label">Armor multiplier M<sub>A</sub></div><div class="value" id="kOut">—</div><div class="subline" id="aeffOut" style="color: var(--text);"></div></div>
+<div class="stat rangestat"><div class="label">Regular damage range</div><div class="value" id="rangeOut">—</div></div>
 <div class="stat missstat"><div class="label">Miss chance</div><div class="value" id="missOut">—</div></div>
-<div class="stat"><div class="label">Regular damage range</div><div class="value" id="rangeOut">—</div></div>
 <div class="stat critstat"><div class="label">Crit chance</div><div class="value" id="critOut">—</div><div class="subline" id="critDmgOut"></div></div>
 <div class="stat"><div class="label">Mean damage per attack</div><div class="value" id="meanOut">—</div></div>
+<div class="stat minor"><div class="label">Level-difference factor M<sub>L,E</sub></div><div class="value" id="mleOut">—</div></div>
+<div class="stat minor"><div class="label">Armor multiplier M<sub>A</sub></div><div class="value" id="kOut">—</div><div class="subline" id="aeffOut" style="color: var(--text);"></div></div>
+</div>
 </div>
 <div class="warning" id="warning" role="status"></div>
 </section>
@@ -515,22 +542,40 @@
 <section class="panel doc">
 
 <h2 id="usage">How to use the visualizer</h2>
-<p>The visualizer needs a few numbers about your character and the enemy. Most can be read directly from the game:</p>
+<p><strong>Quick start:</strong> choose your character, pick a boss or &ldquo;Common enemy&rdquo;, set the stats and skills, and read the chart. The visualizer needs a few numbers about your character and the enemy. Most can be read directly from the game, as described below.</p>
+
+<h3 class="usage-sub">Your character</h3>
 <ul>
-  <li><strong>L (character level):</strong> Shown at the top of the screen outside of combat.</li>
-  <li><strong>W (weapon damage):</strong> Shown in the inventory screen next to the equipped weapon. Being unarmed corresponds to <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span> (see <a href="#step-1">Section 1.1</a>).</li>
-  <li><strong>E (enemy level):</strong> The game does not display the enemy level, but it can be derived from the enemy's hit points. Open the <a href="https://www.jellyneo.net/?go=neoquest2" target="_blank" rel="noopener">Jellyneo Neoquest II guide</a>, choose the region the enemy is in, and look up the enemy's HP on the Insane difficulty. Then <span class="latex-inline">\(E=\mathrm{HP}/10-1\)</span>. For example, an enemy with 300 HP has <span class="latex-inline">\(E=29\)</span>, and an enemy with 20 HP has <span class="latex-inline">\(E=1\)</span>.</li>
-  <li><strong>A (enemy armor):</strong> Bosses and their armor values can be accessed in the drop-down menu next to the character choice. All common enemies I tested have no armor (<span class="latex-inline">\(A=0\)</span>), except the Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and the Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>). Not all enemies have been tested for armor yet, so there may be more. If an enemy has an armor buff, enter its total armor.</li>
-  <li><strong>Boss presets:</strong> Choosing a boss from the list fills in its <span class="latex-inline">\(E\)</span> and <span class="latex-inline">\(A\)</span>.</li>
-  <li><strong>Skills:</strong> Set the levels of your character's active skills, which you can find in the Skills menu at the top of the screen outside of combat. Only Rohane's Damage Increase, Combat Focus and Critical Attacks and Talinia's Increased Bow Damage affect physical damage.</li>
-  <li><strong>Crit chance (Rohane):</strong> The critical-hit chance of each Critical Attacks level has not been measured accurately yet, so it has to be guessed with the slider. As a rough guide, CA level 1 gives about 3%, level 5 about 8&ndash;9%, and level 15 about 45&ndash;50% (see <a href="#step-4">Section 1.4</a>).</li>
+  <li><strong>L (character level):</strong><br>Shown at the top of the screen outside of combat.</li>
+  <li><strong>W (weapon damage):</strong><br>Shown in the inventory screen next to the equipped weapon. Being unarmed corresponds to <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span> (see <a href="#step-1">Section 1.1</a>).</li>
+  <li><strong>Skills:</strong><br>Set the levels of your character's active skills, which you can find in the Skills menu at the top of the screen outside of combat. Only Rohane's Damage Increase, Combat Focus and Critical Attacks and Talinia's Increased Bow Damage affect physical damage.</li>
+  <li><strong>Difficulty:</strong><br> Player damage stays the same for Normal, Evil and Insane difficulty.</li>
 </ul>
 
-<h3>Reading the chart</h3>
+<h3 class="usage-sub">The enemy</h3>
 <ul>
-  <li>Each bar shows the probability of one damage value for a single attack. Hover over a bar (or tap it) to see its exact probability. The same values are available as text under &ldquo;Show the distribution as a table&rdquo;.</li>
-  <li>The bar at 0 is the miss chance. Rohane's critical hits have their own bar.</li>
-  <li>The bar at the maximum damage is often taller than its neighbors. This is the terminal pile-up explained in <a href="#step-6">Section 1.6</a>.</li>
+  <li><strong>Boss:</strong><br>If the enemy is a boss, select it in the drop-down menu next to the character choice. This fills in its level <span class="latex-inline">\(E\)</span> and its armor <span class="latex-inline">\(A\)</span>.</li>
+  <li><strong>Common enemy, level <span class="latex-inline">\(E\)</span>:</strong><br>The game does not display the enemy level, but for common enemies it can be derived from the enemy's hit points:
+    <ol>
+      <li>Open the <a href="https://www.jellyneo.net/?go=neoquest2" target="_blank" rel="noopener">Jellyneo Neoquest II guide</a> and choose the region the enemy is in.</li>
+      <li>Look up the enemy's HP on the Insane difficulty (even if you are playing on Normal or Evil difficulty).</li>
+      <li>Compute <span class="latex-inline">\(E=\mathrm{HP}/10-1\)</span>. For example, an enemy with 300 HP on Insane difficulty has <span class="latex-inline">\(E=29\)</span>, and an enemy with 20 HP has <span class="latex-inline">\(E=1\)</span>.</li>
+    </ol>
+    This method does not work for bosses; use the boss drop-down menu for those.</li>
+  <li><strong>Common enemy, armor <span class="latex-inline">\(A\)</span>:</strong><br>All common enemies I tested have no armor (<span class="latex-inline">\(A=0\)</span>), except the Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and the Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>). Not all enemies have been tested for armor yet, so there may be more. If an enemy has an armor buff, enter its total armor.</li>
+</ul>
+
+<h3 class="usage-sub">Crit chance (Rohane only)</h3>
+<p>The critical-hit chance of each Critical Attacks level has not been measured accurately yet, so it has to be guessed with the slider. As a rough guide, CA level 1 gives about 3%, level 5 about 8&ndash;9%, and level 15 about 45&ndash;50% (see <a href="#step-4">Section 1.4</a>).</p>
+
+<h3 class="usage-sub">Reading the chart</h3>
+<ul class="chart-key">
+  <li><i class="sw-hit"></i><span><strong>Blue bars:</strong> the probability of each damage value for a single attack. Hover over a bar (or tap it) to see its exact probability. The same values are available as text under &ldquo;Show the distribution as a table&rdquo;.</span></li>
+  <li><i class="sw-max"></i><span><strong>Orange bar:</strong> the maximum damage. It is often taller than its neighbors, which is the terminal pile-up explained in <a href="#step-6">Section 1.6</a>.</span></li>
+  <li><i class="sw-crit"></i><span><strong>Purple bar:</strong> Rohane's critical hits, which have their own bar.</span></li>
+  <li><i class="sw-miss"></i><span><strong>Grey bar at 0:</strong> the miss chance.</span></li>
+</ul>
+<ul>
   <li>Gaps between bars are not an error: in some configurations certain damage values can never occur (<a href="#technical">Section 3</a>).</li>
   <li>&ldquo;Copy link to this setup&rdquo; creates a link that restores all your settings. If you see damage values that deviate from the predictions, please include that link in a <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">GitHub issue</a>.</li>
 </ul>
@@ -703,7 +748,7 @@
 <div class="eq"><span class="latex-display">\[\begin{aligned}D_{\min}&amp;=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\min})\\[6pt]D_{\max}&amp;=\operatorname{round}(S_{\mathrm{skill}}\cdot \bar{D}_{\max})\end{aligned}\]</span></div></li>
 <li><strong>Critical damage:</strong>
 <div class="eq"><span class="latex-display">\[D_{crit}=\operatorname{round}\!\left(\frac{4}{3}D_{\max}\right)\]</span></div></li>
-<li><strong>Latent roll:</strong> For a non-critical attack, draw the latent roll <span class="latex-inline">\(r\)</span> from <span class="latex-inline">\(R\)</span>.<div class="eq"><span class="latex-display">\[R=\max(X_1,\ldots,X_N)+Y\]</span></div></li>
+<li><strong>Latent roll:</strong><br>For a non-critical attack, draw the latent roll <span class="latex-inline">\(r\)</span> from <span class="latex-inline">\(R\)</span>.<div class="eq"><span class="latex-display">\[R=\max(X_1,\ldots,X_N)+Y\]</span></div></li>
 <li><strong>Final damage:</strong>
 <div class="eq"><span class="latex-display">\[D=\begin{cases}0, &amp; r\leq c,\\[6pt] D_{\min}+\min\!\left(\Delta_D,\operatorname{int}\!\left(\dfrac{\Delta_D\, t-1}{T_c}\right)\right), &amp; r&gt;c,\quad t=r-c.\end{cases}\]</span></div>
 Exact model mechanics and symbols are defined in their corresponding sections above.</li>
@@ -733,15 +778,15 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <p>Here, <span class="latex-inline">\(\theta\)</span> is the Heaviside step function, with <span class="latex-inline">\(\theta(0)=0\)</span>. The wave described above therefore modulates the shifted-roll distribution <span class="latex-inline">\(P(T)\)</span> through the quantizer: it determines how many latent-roll values contribute to each damage bin.</p>
 <p>This produces periodic pile-ups or gaps in the resulting damage PMF:</p>
 <ul>
-<li><strong>Pile-ups</strong> (<span class="latex-inline">\({T}_{c}&gt;\Delta _{D}\)</span>): Every bin receives <span class="latex-inline">\(\operatorname{int}(\frac{{T}_{c}}{\Delta _{D}})\)</span> or one more value of
+<li><strong>Pile-ups</strong> (<span class="latex-inline">\({T}_{c}&gt;\Delta _{D}\)</span>):<br>Every bin receives <span class="latex-inline">\(\operatorname{int}(\frac{{T}_{c}}{\Delta _{D}})\)</span> or one more value of
           <span class="latex-inline">\(t\)</span>. The heavier bins are exactly those with <span class="latex-inline">\({\rho }_{k}&lt;\omega\)</span>, which form a periodic balanced pattern and resemble a rational analogue of a Sturmian sequence. The Sturmian analogy refers to the balance property: the counts of heavier bins in any two blocks of the same length differ by at most one. Unlike a classical Sturmian sequence, this rational-slope pattern is periodic. As a result, the PMF is a smooth envelope that follows the shape of <span class="latex-inline">\(P(R=c+t)\)</span> and is multiplied by this periodic modulation.</li>
-<li><strong>Gaps</strong> (<span class="latex-inline">\({T}_{c}&lt;\Delta _{D}\)</span>): Now <span class="latex-inline">\({n}_{k}\)</span> is 0 or 1, and bins with <span class="latex-inline">\({n}_{k}=0\)</span> can
+<li><strong>Gaps</strong> (<span class="latex-inline">\({T}_{c}&lt;\Delta _{D}\)</span>):<br>Now <span class="latex-inline">\({n}_{k}\)</span> is 0 or 1, and bins with <span class="latex-inline">\({n}_{k}=0\)</span> can
           never occur, however large the sample. This makes gaps detectable with relatively sparse data: an observed value establishes that a bin is reachable, while an identification of a periodically predicted unreachable bin requires far less data than estimating the probabilities of pile-up bins with useful precision.</li>
-<li><strong>One-to-one bin assignment</strong> (<span class="latex-inline">\(T_c=\Delta_D\)</span>): Each non-terminal damage bin receives exactly one latent-roll value, because the quantizer advances by one damage bin for every increment of the latent value. There are therefore no quantizer-induced pile-ups or gaps, and the periodic bin-count modulation disappears completely. Below the terminal cap, the resulting PMF follows the shifted latent-roll probabilities directly, without the alternating bin-count structure present in the pile-up and gap cases. As a result, these configurations are especially useful for measuring the distribution of the random variable <span class="latex-inline">\(R\)</span>.</li>
-<li><strong>Period and rotation number:</strong> The wave depends on <span class="latex-inline">\(k\)</span> only through <span class="latex-inline">\(k{T}_{c}\bmod\Delta _{D}\)</span>, so it repeats with period <span class="latex-inline">\(q\)</span> above. Its rotation number is the fractional part of the ratio <span class="latex-inline">\({T}_{c}/\Delta _{D}\)</span>, i.e. the number of latent hit values <span class="latex-inline">\(T_c\)</span> divided by the width of the damage interval <span class="latex-inline">\(\Delta_D\)</span>, written <span class="latex-inline">\({T}_{c}/\Delta _{D}\bmod 1\)</span>. Taking modulo 1 removes the integer part: that integer gives the baseline number of latent values per bin, while the fractional part gives the fraction of bins that receive one additional value. Equivalently, each step in <span class="latex-inline">\(k\)</span> advances the phase by this fractional amount around the unit interval. The rotation number is naturally rational as well here, and when reduced to lowest terms its denominator is exactly the period <span class="latex-inline">\(q=\Delta_D/\gcd(\Delta_D,T_c)\)</span>. A period contains <span class="latex-inline">\(({T}_{c}\bmod\Delta _{D})/g\)</span> heavier bins, or <span class="latex-inline">\({T}_{c}/g\)</span> reachable bins in the gap case.</li>
+<li><strong>One-to-one bin assignment</strong> (<span class="latex-inline">\(T_c=\Delta_D\)</span>):<br>Each non-terminal damage bin receives exactly one latent-roll value, because the quantizer advances by one damage bin for every increment of the latent value. There are therefore no quantizer-induced pile-ups or gaps, and the periodic bin-count modulation disappears completely. Below the terminal cap, the resulting PMF follows the shifted latent-roll probabilities directly, without the alternating bin-count structure present in the pile-up and gap cases. As a result, these configurations are especially useful for measuring the distribution of the random variable <span class="latex-inline">\(R\)</span>.</li>
+<li><strong>Period and rotation number:</strong><br>The wave depends on <span class="latex-inline">\(k\)</span> only through <span class="latex-inline">\(k{T}_{c}\bmod\Delta _{D}\)</span>, so it repeats with period <span class="latex-inline">\(q\)</span> above. Its rotation number is the fractional part of the ratio <span class="latex-inline">\({T}_{c}/\Delta _{D}\)</span>, i.e. the number of latent hit values <span class="latex-inline">\(T_c\)</span> divided by the width of the damage interval <span class="latex-inline">\(\Delta_D\)</span>, written <span class="latex-inline">\({T}_{c}/\Delta _{D}\bmod 1\)</span>. Taking modulo 1 removes the integer part: that integer gives the baseline number of latent values per bin, while the fractional part gives the fraction of bins that receive one additional value. Equivalently, each step in <span class="latex-inline">\(k\)</span> advances the phase by this fractional amount around the unit interval. The rotation number is naturally rational as well here, and when reduced to lowest terms its denominator is exactly the period <span class="latex-inline">\(q=\Delta_D/\gcd(\Delta_D,T_c)\)</span>. A period contains <span class="latex-inline">\(({T}_{c}\bmod\Delta _{D})/g\)</span> heavier bins, or <span class="latex-inline">\({T}_{c}/g\)</span> reachable bins in the gap case.</li>
 </ul>
 <p>This periodic structure of the modulo wave makes a spectral analysis possible.</p>
-<p><strong>Spectral view &amp; sparse-data strategy:</strong> The indicator of reachable damage values, <span class="latex-inline">\(\chi (k)=\theta(n_k)\)</span>,
+<p><strong>Spectral view &amp; sparse-data strategy:</strong><br>The indicator of reachable damage values, <span class="latex-inline">\(\chi (k)=\theta(n_k)\)</span>,
        is therefore exactly periodic with period <span class="latex-inline">\(q\)</span>. Since <span class="latex-inline">\(n_k\)</span> is a non-negative integer, <span class="latex-inline">\(\chi(k)\)</span> is 0 for unreachable bins and 1 for reachable bins. Consequently, its discrete Fourier transform is a line spectrum supported on the
        rational frequencies <span class="latex-inline">\(\frac{j}{q}\)</span> for <span class="latex-inline">\(j \in [0, 1, \ldots, q-1]\)</span>.</p>
 <p>Conveniently, a line spectrum can be fitted from sparse data: each observed damage value shows that the corresponding bin is reachable, and a bin that never appears while its direct neighbors are well-filled provides strong evidence for a gap. Because the bin pattern is balanced in the Sturmian sense, its balance property keeps reachable and unreachable bins evenly spread rather than leaving wide empty regions, so an isolated zero-hit bin next to relatively well-sampled neighbors is unlikely to be mere sampling noise. Moreover, every observed set of filled bins eliminates many candidate periods at once by ruling out those periods that would place a gap inside the filled set.</p>
@@ -752,7 +797,7 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <h2 id="outlook">4. Outlook</h2>
 <p>I hope the community will put the model to the test. If its predictions hold up, the model could also provide a foundation for investigating other damage mechanics in the game:</p>
 <ol>
-<li><strong>Enemy physical damage:</strong> A natural next step is to determine how enemies calculate physical damage. One promising starting point is to investigate whether enemies with the same attack verb share common underlying damage parameters.
+<li><strong>Enemy physical damage:</strong><br>A natural next step is to determine how enemies calculate physical damage. One promising starting point is to investigate whether enemies with the same attack verb share common underlying damage parameters.
 
 <details class="caveat">
   <summary>Proposed experiment</summary>
@@ -780,7 +825,7 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 
 <p>Once the enemy damage calculation is better understood, the high-armor edge case in the player-character model could also be investigated by buffing Rohane&rsquo;s armor beyond <span class="latex-inline">\(A=100\)</span>.</p>
 </li>
-<li><strong>Magic damage:</strong> Flasks provide a useful starting point for investigating magic damage because they have a clear, weapon-style damage value. An initial working assumption could be that common enemies, particularly in Act 1, have zero magic resistance. Magic damage may follow a multiplier structure similar to the physical-damage model, but with different slopes, clamps and parameters. After using flask damage to analyze the endpoints, it may be possible to infer the base magic-damage values of individual skills. The physical-damage miss mechanic may also have a mathematical analogue in the way enemies resist magic damage.</li>
+<li><strong>Magic damage:</strong><br>Flasks provide a useful starting point for investigating magic damage because they have a clear, weapon-style damage value. An initial working assumption could be that common enemies, particularly in Act 1, have zero magic resistance. Magic damage may follow a multiplier structure similar to the physical-damage model, but with different slopes, clamps and parameters. After using flask damage to analyze the endpoints, it may be possible to infer the base magic-damage values of individual skills. The physical-damage miss mechanic may also have a mathematical analogue in the way enemies resist magic damage.</li>
 </ol>
 
 <details class="caveat" id="established">
@@ -1283,6 +1328,7 @@ function render() {
   armorFlag.hidden = !armorChanged;
   armorFlag.textContent = armorChanged ? `Armor changed in slider (boss default: A = ${boss.A})` : "";
   byId("skillRow").hidden = !hasSkills;
+  byId("skillsSection").hidden = !hasSkills;
 
   const r = computePMF(p);
   const pct = x => `${fmt(100 * x, 2)}%`;
@@ -1400,7 +1446,12 @@ function applyHash() {
   syncBossSelection();
 }
 
-window.addEventListener("hashchange", () => { applyHash(); render(); });
+window.addEventListener("hashchange", () => {
+  // Only restore state from state links; plain in-page anchors (e.g. #usage) must not reset the controls.
+  if (location.hash && !location.hash.includes("=")) return;
+  applyHash();
+  render();
+});
 
 byId("copyLink").addEventListener("click", async () => {
   const btn = byId("copyLink");
@@ -1518,7 +1569,7 @@ function setParam(id, raw) {
   render();
 }
 
-// If E no longer matches the selected boss, go back to "Custom". A may differ, since some bosses buff
+// If E no longer matches the selected boss, go back to "Common enemy". A may differ, since some bosses buff
 // their armor; render() flags that case next to the dropdown.
 function syncBossSelection() {
   const sel = byId("boss");
@@ -1530,8 +1581,17 @@ function syncBossSelection() {
 // Show the notes of the selected enemy or boss: one note as a sentence, several as a numbered list.
 function showBossNotes(boss) {
   const box = byId("bossNote");
-  const notes = boss && boss.notes ? boss.notes : [];
   box.textContent = "";
+  if (!boss) {
+    // "Common enemy" selected: point to the explanation of how to find E and A.
+    const link = document.createElement("a");
+    link.href = "#usage";
+    link.textContent = "here";
+    box.append("Use sliders for common enemy. Read ", link, " for correct E and A.");
+    box.hidden = false;
+    return;
+  }
+  const notes = boss.notes ? boss.notes : [];
   box.hidden = notes.length === 0;
   if (notes.length === 1) {
     box.textContent = notes[0];
@@ -1548,7 +1608,7 @@ function showBossNotes(boss) {
 
 function buildBossMenu() {
   const sel = byId("boss");
-  sel.add(new Option("Custom (use the sliders)", ""));
+  sel.add(new Option("Common enemy", ""));
   BOSSES.forEach((b, i) => sel.add(new Option(`${b.name} (E=${b.E}, A=${b.A})`, String(i))));
 }
 
