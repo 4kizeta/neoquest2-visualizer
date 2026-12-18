@@ -5,7 +5,18 @@
 <meta charset="UTF-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <link href="katex/katex.min.css" rel="stylesheet"/>
-<title>Neoquest 2 - Physical Damage PMF Visualizer</title>
+<title>Neoquest II - Physical Damage PMF Visualizer</title>
+<meta name="description" content="Interactive physical-damage chart for Neoquest II, based on a reverse-engineered model: damage range, miss and crit chances, and exact gaps in the distribution.">
+<meta name="theme-color" content="#0e131a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Neoquest II Physical Damage Visualizer">
+<meta property="og:description" content="Enter level, weapon, enemy level and armor to see the full damage probability distribution, including misses, crits and the model behind it.">
+<meta property="og:url" content="https://4kizeta.github.io/neoquest2-visualizer/">
+<meta property="og:image" content="https://4kizeta.github.io/neoquest2-visualizer/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bar chart of the predicted damage distribution of a Neoquest II attack">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
     color-scheme: dark;
@@ -400,7 +411,7 @@
 <main>
 <header class="topbar">
 <div>
-<h1>Neoquest 2 - Physical Damage PMF Visualizer</h1>
+<h1>Neoquest II - Physical Damage PMF Visualizer</h1>
 <p class="subtitle">by 4kizeta · <span id="modelVersion">Model v1.0 · 2026-12-15</span></p>
 </div>
 </header>
@@ -487,7 +498,7 @@
 <ul>
   <li><strong>L (character level):</strong> Shown at the top of the screen outside of combat.</li>
   <li><strong>W (weapon damage):</strong> Shown in the inventory screen next to the equipped weapon. Being unarmed corresponds to <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span> (see <a href="#step-1">Section 1.1</a>).</li>
-  <li><strong>E (enemy level):</strong> The game does not display the enemy level, but it can be derived from the enemy's hit points. Open the <a href="https://www.jellyneo.net/?go=neoquest2" target="_blank" rel="noopener">Jellyneo NeoQuest II guide</a>, choose the region the enemy is in, and look up the enemy's HP on the Insane difficulty. Then <span class="latex-inline">\(E=\mathrm{HP}/10-1\)</span>. For example, an enemy with 300 HP has <span class="latex-inline">\(E=29\)</span>, and an enemy with 20 HP has <span class="latex-inline">\(E=1\)</span>.</li>
+  <li><strong>E (enemy level):</strong> The game does not display the enemy level, but it can be derived from the enemy's hit points. Open the <a href="https://www.jellyneo.net/?go=neoquest2" target="_blank" rel="noopener">Jellyneo Neoquest II guide</a>, choose the region the enemy is in, and look up the enemy's HP on the Insane difficulty. Then <span class="latex-inline">\(E=\mathrm{HP}/10-1\)</span>. For example, an enemy with 300 HP has <span class="latex-inline">\(E=29\)</span>, and an enemy with 20 HP has <span class="latex-inline">\(E=1\)</span>.</li>
   <li><strong>A (enemy armor):</strong> Bosses and their armor values can be accessed in the drop-down menu next to the character choice. All common enemies I tested have no armor (<span class="latex-inline">\(A=0\)</span>), except the Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and the Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>). Not all enemies have been tested for armor yet, so there may be more. If an enemy has an armor buff, enter its total armor.</li>
   <li><strong>Boss presets:</strong> Choosing a boss from the list fills in its <span class="latex-inline">\(E\)</span> and <span class="latex-inline">\(A\)</span>.</li>
   <li><strong>Skills:</strong> Set the levels of your character's active skills, which you can find in the Skills menu at the top of the screen outside of combat. Only Rohane's Damage Increase, Combat Focus and Critical Attacks and Talinia's Increased Bow Damage affect physical damage.</li>
@@ -506,7 +517,7 @@
 <section class="panel doc">
 
 <h2 id="motivation">Motivation</h2>
-<p>Neoquest 2 is a browser game hosted by Neopets, released in January 2004. Its server-side logic has never been made public, so most resources about the game's mechanics stay fairly surface-level in terms of actual numbers. In 2023, Ian Convy reverse-engineered many of the game's broad mechanics mathematically (<a href="https://ianconvy.github.io/projects/other/neoquest/neoquest.html#overview" target="_blank" rel="noopener">Convy's project</a>), which provides a great foundation to further research. To my knowledge, though, an accurate model of how damage is calculated has remained elusive for more than two decades.</p>
+<p>Neoquest II is a browser game hosted by Neopets, released in January 2004. Its server-side logic has never been made public, so most resources about the game's mechanics stay fairly surface-level in terms of actual numbers. In 2023, Ian Convy reverse-engineered many of the game's broad mechanics mathematically (<a href="https://ianconvy.github.io/projects/other/neoquest/neoquest.html#overview" target="_blank" rel="noopener">Convy's project</a>), which provides a great foundation to further research. To my knowledge, though, an accurate model of how damage is calculated has remained elusive for more than two decades.</p>
 <p>After rediscovering the game in 2026, I became curious whether its combat system contained fully deterministic relationships and patterns that could reveal how physical damage is calculated even from a small number of observations. Two discoveries turned out to be especially useful:</p>
 <ol>
   <li>Rohane's critical-strike damage is tied exactly to his maximum non-critical damage (it is 4/3 of it, rounded), so a single observed critical hit reveals that maximum.</li>
@@ -527,7 +538,7 @@
   <p>This model is still a prototype. It aims to predict the physical damage of player characters accurately, but it is a mathematical reconstruction and not a claim about how the game is actually implemented. The game's source code is not publicly known. How reliable the predictions are depends on the parameter ranges I have tested. Outside those ranges, treat predictions as extrapolations, even though the equations themselves remain well-defined. If you observe damage values or miss rates that deviate from the predictions, please feel free to <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">open an issue on the GitHub repository</a> with your combat stats. Any deviations from the model can point to further insights and refinements.</p>
   <p>What follows explains the model and its current mathematical formulation. Datasets and a full write-up of the derivation might follow in the future.</p>
 </details>
-<p>First, the model figures out the normal damage range for an attack - from the lowest possible hit (<span class="latex-inline">\(D_{\min}\)</span>) to the highest (<span class="latex-inline">\(D_{\max}\)</span>) - based on the character, gear, enemy stats, and skills.</p>
+<p>First, the model figures out the regular damage range for an attack - from the lowest possible damage (<span class="latex-inline">\(D_{\min}\)</span>) to the highest (<span class="latex-inline">\(D_{\max}\)</span>) - based on the character, gear, enemy stats, and skills.</p>
 <p>Next, it checks for a critical hit: if a crit occurs, the critical damage is dealt directly and the damage computation ends. If the attack does not crit, it instead draws a hidden random roll to decide whether the attack misses (<span class="latex-inline">\(0\)</span> damage) or lands on a damage value within the <span class="latex-inline">\(D_{\min}\)</span> to <span class="latex-inline">\(D_{\max}\)</span> range.</p>
 <p>The exact model works in 6 stages:</p>
 <div class="pipeline" aria-label="Overview of the damage calculation stages"><ol>
@@ -767,12 +778,13 @@ Exact model mechanics and symbols are defined in their corresponding sections ab
 <p><strong>Mechanics</strong></p>
 <ul>
 <li><strong>Character damage endpoints &mdash; very strongly supported.</strong><br>I have not yet found a combat situation in which the predicted damage endpoints differ from observation.</li>
-<li><strong>Level-difference factor &mdash; very strongly supported.</strong><br>The level-difference formula is strongly supported, but the lower-floor behavior remains untested. The model applies the floor whenever either raw pre-skill endpoint would round below 1; this can occur even when <span class="latex-inline">\(E-L\leq14\)</span>, not only when <span class="latex-inline">\(E-L&gt;14\)</span>.</li>
+<li><strong>Level-difference factor &mdash; very strongly supported.</strong><br>The level-difference formula matches the observations across all tested level differences.</li>
+<li><strong>Lower floor on the endpoints &mdash; untested.</strong><br>The model applies the floor whenever either raw pre-skill endpoint would round below 1; this can occur even when <span class="latex-inline">\(E-L\leq14\)</span>, not only when <span class="latex-inline">\(E-L&gt;14\)</span>. Whether the floor exists, and where exactly it acts, has not been verified in-game.</li>
 <li><strong>Enemy armor factor, <span class="latex-inline">\(A\leq100\)</span> &mdash; strongly supported.</strong><br>Below 100 armor the linear factor <span class="latex-inline">\(M_A=1-A/200\)</span> matches observation across all tested enemies.</li>
 <li><strong>Enemy armor factor, <span class="latex-inline">\(A&gt;100\)</span> &mdash; single data point, tentative.</strong><br>The half-effect rule rests on one observation: King Terask (2) with a +30 armor buff, whose critical-damage analysis indicates <span class="latex-inline">\(A_{\mathrm{eff}}=115\)</span> instead of 130. Many other formulas would also pass through that single point, so the rule requires further testing.</li>
 <li><strong>Critical damage multiplier &mdash; very strongly supported.</strong><br>I have not yet found a combat situation in which Rohane's critical-strike damage differs from the predicted value.</li>
 <li><strong>Quantizer formula &mdash; strongly supported.</strong><br>It predicts the observed gaps accurately and the pile-ups within the noise limits of the sparse-data approach. However, the formula is not unique: the game's actual quantizer could use a different expression and discretization (e.g., being <span class="latex-inline">\(\operatorname{ceil}\)</span>-based) that produces
- the same modulo waves.</li>
+ very similar modulo waves.</li>
 <li><strong>Miss chance &mdash; supported.</strong><br>Difficult to measure accurately using sparse data. However, the interpretation is conceptually plausible: the quantizer acts on the latent random roll shifted by a threshold <span class="latex-inline">\(c\)</span>, so rolls at or below that threshold become misses. So far, no significant deviations from the predicted miss chance have been observed, but data is obviously limited.</li>
 <li><strong>Skill-table measurements &mdash; very strongly supported.</strong><br>Discretization makes exact identification of the multipliers almost impossible. Nonetheless, my measurements identify Rohane's skill multipliers on a 0.5% grid and Talinia's on a 1% grid. For example, a Rohane multiplier listed as 127% cannot be 126.5% or 127.5%.</li>
 <li><strong>Accurate critical-strike chance &mdash; not established.</strong><br>Measuring critical-strike chance accurately is difficult within a sparse-data approach, particularly to a resolution of approximately 1%.</li>
