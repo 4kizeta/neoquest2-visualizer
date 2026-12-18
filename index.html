@@ -368,6 +368,7 @@
 <nav class="toc" aria-label="Contents">
 <strong>Contents</strong>
 <ol>
+<li><a href="#usage">How to use the visualizer</a></li>
 <li><a href="#motivation">Motivation</a></li>
 <li><a href="#model">1. How the model works</a>
 <ol>
@@ -469,6 +470,29 @@
 </details>
 </section>
 </div>
+<section class="panel doc">
+
+<h2 id="usage">How to use the visualizer</h2>
+<p>The visualizer needs a few numbers about your character and the enemy. Most can be read directly from the game:</p>
+<ul>
+  <li><strong>L (character level):</strong> Shown at the top of the screen outside of combat.</li>
+  <li><strong>W (weapon damage):</strong> Shown in the inventory screen next to the equipped weapon. Being unarmed corresponds to <span class="latex-inline">\(W=-2\)</span>, not <span class="latex-inline">\(W=0\)</span> (see <a href="#step-1">Section 1.1</a>).</li>
+  <li><strong>E (enemy level):</strong> The game does not display the enemy level, but it can be derived from the enemy's hit points. Open the <a href="https://www.jellyneo.net/?go=neoquest2" target="_blank" rel="noopener">Jellyneo NeoQuest II guide</a>, choose the region the enemy is in, and look up the enemy's HP on the Insane difficulty. Then <span class="latex-inline">\(E=\mathrm{HP}/10-1\)</span>. For example, an enemy with 300 HP has <span class="latex-inline">\(E=29\)</span>, and an enemy with 20 HP has <span class="latex-inline">\(E=1\)</span>.</li>
+  <li><strong>A (enemy armor):</strong> Bosses and their armor values can be accessed in the drop-down menu next to the character choice. All common enemies I tested have no armor (<span class="latex-inline">\(A=0\)</span>), except the Mutant Sand Grundo (<span class="latex-inline">\(A=40\)</span>) and the Bionic Cybunny (<span class="latex-inline">\(A=100\)</span>). Not all enemies have been tested for armor yet, so there may be more. If an enemy has an armor buff, enter its total armor.</li>
+  <li><strong>Boss presets:</strong> Choosing a boss from the list fills in its <span class="latex-inline">\(E\)</span> and <span class="latex-inline">\(A\)</span>.</li>
+  <li><strong>Skills:</strong> Set the levels of your character's active skills, which you can find in the Skills menu at the top of the screen outside of combat. Only Rohane's Damage Increase, Combat Focus and Critical Attacks and Talinia's Increased Bow Damage affect physical damage.</li>
+  <li><strong>Crit chance (Rohane):</strong> The critical-hit chance of each Critical Attacks level has not been measured accurately yet, so it has to be guessed with the slider. As a rough guide, CA level 1 gives about 3%, level 5 about 8&ndash;9%, and level 15 about 45&ndash;50% (see <a href="#step-4">Section 1.4</a>).</li>
+</ul>
+
+<h3>Reading the chart</h3>
+<ul>
+  <li>Each bar shows the probability of one damage value for a single attack. Hover over a bar (or tap it) to see its exact probability. The same values are available as text under &ldquo;Show the distribution as a table&rdquo;.</li>
+  <li>The bar at 0 is the miss chance. Rohane's critical hits have their own bar.</li>
+  <li>The bar at the maximum damage is often taller than its neighbors. This is the terminal pile-up explained in <a href="#step-6">Section 1.6</a>.</li>
+  <li>Gaps between bars are not an error: in some configurations certain damage values can never occur (<a href="#technical">Section 3</a>).</li>
+  <li>&ldquo;Copy link to this setup&rdquo; creates a link that restores all your settings. If you see damage values that deviate from the predictions, please include that link in a <a href="https://github.com/4kizeta/neoquest2-visualizer/issues" target="_blank" rel="noopener noreferrer">GitHub issue</a>.</li>
+</ul>
+</section>
 <section class="panel doc">
 
 <h2 id="motivation">Motivation</h2>
