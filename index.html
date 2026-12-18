@@ -38,9 +38,28 @@
 
   [hidden] { display: none !important; }
 
-  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
-  h1 { margin: 0 0 6px; font-size: 1.7rem; }
-  .subtitle { color: var(--muted); margin: 0; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 22px;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--bar-hit);
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--panel), var(--bg));
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.7rem;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    margin: 0;
+  }
 
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
   .toprow { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-bottom: 18px; }
