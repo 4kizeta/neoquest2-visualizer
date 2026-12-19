@@ -74,8 +74,8 @@
   select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--bar-hit); outline-offset: 2px; }
 
   .control-section { padding: 2px 0 6px; margin-bottom: 12px; }
-  .control-section h3, .results > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--bar-hit); }
-  .control-section h3::after, .results > h3::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .control-section h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: .74rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--bar-hit); }
+  .control-section h3::after { content: ""; flex: 1; height: 1px; background: var(--border); }
   .toprow label, .control label { color: var(--doc-text); }
   @media (min-width: 1000px) {
     .control-pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 28px; }
@@ -98,8 +98,6 @@
   .stat { background: var(--stat-bg); border: 1px solid transparent; border-radius: 8px; padding: 12px; }
   .stat .label { color: var(--stat-label); font-size: .82rem; }
   .stat .value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
-  .stat .subline { margin-top: 6px; font-size: .95rem; font-weight: 650; color: var(--crit-text); }
-  .terminal { border: 1px solid var(--stat-max-border); }
   .critstat { border: 1px solid var(--stat-crit-border); }
   .missstat { border: 1px solid var(--stat-miss-border); }
   .rangestat { border: 1px solid var(--bar-hit); }
@@ -116,11 +114,7 @@
   .doc .case > p { margin: 6px 0; }
   .doc ol.compact > li { margin: 10px 0; }
   .doc [id] { scroll-margin-top: 14px; }
-  .doc .toc { margin: 0 0 20px; }
-  .doc .toc ol { margin: 4px 0; padding-left: 22px; }
-  .doc .toc a, .doc dd a { color: var(--crit-text); }
   .chart-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  details.datatable { margin-top: 12px; }
   details.datatable summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
   details.datatable .tablewrap { max-height: 280px; overflow: auto; margin-top: 8px; }
   details.datatable table { border-collapse: collapse; font-size: .85rem; }
@@ -131,7 +125,6 @@
   .warning { color: var(--warning); font-weight: 650; margin-top: 12px; }
   button { padding: 7px 12px; cursor: pointer; }
   button:hover { background: var(--button-hover); }
-  .chart-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: .84rem; color: var(--muted); }
   .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   .sw-hit { background: var(--bar-hit); } .sw-max { background: var(--bar-max); }
@@ -139,9 +132,8 @@
   .chart-tooltip { position: fixed; display: none; pointer-events: none; z-index: 1000; background: var(--tooltip-bg); color: var(--tooltip-text);
     padding: 9px 12px; border-radius: 7px; font-size: 13px; line-height: 1.5; box-shadow: 0 3px 12px rgba(0,0,0,.3); white-space: nowrap; }
 
-
   .doc h2 { font-size: 1.5rem; margin: 0 0 8px; }
-  .doc h3 { font-size: 1.02rem; margin: 22px 0 6px; }
+  .doc h3 { margin: 22px 0 6px; }
   .doc p, .doc li { color: var(--doc-text); font-size: .95rem; line-height: 1.65; max-width: 90ch; }
   .doc p { margin: 12px 0; }
   .doc ul, .doc ol { margin: 6px 0; padding-left: 22px; }
@@ -178,8 +170,6 @@
   .chart-key { list-style: none; padding-left: 0; }
   .chart-key li { display: flex; gap: 10px; align-items: flex-start; }
   .chart-key i { flex: none; width: 12px; height: 12px; border-radius: 3px; margin-top: .5em; }
-  .doc code { background: var(--code-bg); border-radius: 5px; padding: 2px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: .88rem; color: var(--code-text); white-space: nowrap; }
   .doc .caveat { background: var(--caveat-bg); border: 1px solid var(--caveat-border); border-radius: 8px; padding: 10px 14px; margin-top: 18px; }
   .doc details.caveat > summary { cursor: pointer; font-weight: 700; color: var(--text); }
   .doc details.caveat > summary:hover { color: var(--crit-text); }
@@ -205,14 +195,7 @@
 
   .skillnote ol { margin: 0; padding-left: 22px; }
   .skillnote a { color: var(--crit-text); text-decoration: underline; }
-  .doc math { font-size: 1.08em; color: var(--text); }
-  .doc mtd { text-align: left; padding: .12em .9em .12em 0; }
   .doc .eq { background: var(--code-bg); border-radius: 8px; padding: 8px 14px; margin: 8px 0 12px; overflow-x: auto; }
-  .doc .eq math { display: block; margin: 5px 0; }
-  .doc .eqrow { display: grid; grid-template-columns: 150px 1fr; gap: 4px 18px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
-  .doc .eqlabel { color: var(--muted); font-size: .85rem; font-weight: 650; }
-  .doc .eqbody { overflow-x: auto; }
-  .doc .eqbody math { display: block; margin: 3px 0; }
   .doc .small { font-size: .85rem; color: var(--muted); }
   .doc .tablewrap { overflow-x: auto; margin: 8px 0 12px; }
   .doc table.mini { border-collapse: collapse; font-size: .84rem; }
@@ -329,7 +312,6 @@
     #visualizerShell:fullscreen #pmfPanel { order: -1; display: block; overflow: visible; }
     #visualizerShell:fullscreen #pmfPanel .chart-wrap { flex: none; display: block; overflow: hidden; }
     #visualizerShell:fullscreen #pmfPanel canvas { max-height: none; }
-    #visualizerShell:fullscreen #pmfPanel .chart-heading .note { display: none; }
   }
 
   @media (max-width: 1050px) {
@@ -337,13 +319,6 @@
     .toc-sidebar { position: static; max-height: none; }
     .toc-shell:not([open]) { padding-bottom: 0; }
     main { max-width: 1200px; margin: 0 auto; }
-  }
-
-  @media (max-width: 700px) {
-    .doc .eqrow { grid-template-columns: 1fr; }
-    .controls { grid-template-columns: 1fr; gap: 14px; }
-    canvas { height: 330px; }
-    .doc code { white-space: normal; }
   }
 
   .doc .katex { color: var(--text); font-size: 1.08em; }
@@ -380,7 +355,6 @@
     }
     .toc-sidebar { position: sticky; top: 0; z-index: 60; width: 100%; max-height: 70vh; overflow-y: auto; margin: 0 0 10px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
     .toc-shell > summary { padding: 4px 0; }
-    .toc-sidebar .toc > strong { display: none; }
     .doc [id] { scroll-margin-top: 64px; }
     .toc-sidebar .toc { margin-top: 8px; }
     main { width: 100%; max-width: 100%; min-width: 0; }
@@ -399,9 +373,8 @@
     .stat { min-width: 0; padding: 9px; overflow-wrap: anywhere; }
     .stat .value { font-size: 1.05rem; }
     .chart-heading { display: block; }
-    .chart-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+    .chart-actions { display: grid; gap: 7px; margin-top: 12px; }
     .chart-actions button { min-width: 0; width: 100%; padding: 8px 6px; font-size: .82rem; }
-    .chart-actions button:last-child { grid-column: 1 / -1; }
     .chart-wrap { width: 100%; min-width: 0; overflow: hidden; }
     canvas { width: 100%; max-width: 100%; height: 245px; }
     .legend { gap: 8px 12px; font-size: .78rem; }
@@ -412,7 +385,6 @@
     .doc .eq { padding-right: 10px; }
     .doc .katex { font-size: .94em; }
     .doc .katex-display { max-width: 100%; }
-    .doc .eqrow { grid-template-columns: minmax(0, 1fr); gap: 5px; }
     .doc table.mini { min-width: 0; }
     .doc .tablewrap, .skill-tables { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .skill-tables table.mini { display: block; min-width: 0; width: 100%; max-width: 360px; table-layout: auto; }
@@ -422,7 +394,6 @@
     .skill-tables table.mini tr:first-child > * { border-right: 1px solid rgba(96,165,250,.3); }
     .skill-tables table.mini tr > th:first-child { text-align: center; width: auto; }
     .doc .latent-grid { grid-template-columns: minmax(0, 1fr); }
-    .doc code { overflow-wrap: anywhere; white-space: normal; }
     .pipeline { padding: 8px; }
     .pipeline li { grid-template-columns: 1.4rem minmax(0, 1fr); padding: 7px; }
     details.datatable .tablewrap { overflow: auto; }
